@@ -1,0 +1,16 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_itsdangerous_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import tomllib
+from pathlib import Path
+root = Path('.')
+pyproject = tomllib.loads(root.joinpath('pyproject.toml').read_text())
+print('root project deps has itsdangerous>=2.2.0?', 'itsdangerous>=2.2.0' in pyproject['project']['dependencies'])
+sessions_source = root.joinpath('src', 'flask', 'sessions.py').read_text()
+print('sessions imports BadSignature?', 'from itsdangerous import BadSignature' in sessions_source)
+print('sessions imports URLSafeTimedSerializer?', 'from itsdangerous import URLSafeTimedSerializer' in sessions_source)
+print('sessions builds URLSafeTimedSerializer?', 'return URLSafeTimedSerializer(' in sessions_source)
+print('sessions catches BadSignature?', 'except BadSignature:' in sessions_source)
+docs_conf = root.joinpath('docs', 'conf.py').read_text()
+print('docs intersphinx has itsdangerous?', '"itsdangerous": ("https://itsdangerous.palletsprojects.com/", None)' in docs_conf)
+PY

@@ -1,0 +1,95 @@
+--- a/tests/test_docs_conf.py
++++ b/tests/test_docs_conf.py
+@@ -0,0 +1,92 @@
++from __future__ import annotations
++
++import importlib.util
++import sys
++import types
++from pathlib import Path
++
++
++def load_docs_conf(monkeypatch, release: str = "3.1.0"):
++    themes = types.ModuleType("pallets_sphinx_themes")
++
++    class ProjectLink:
++        def __init__(self, title: str, url: str) -> None:
++            self.title = title
++            self.url = url
++
++    themes.ProjectLink = ProjectLink
++    themes.get_version = lambda project: (release, release)
++    monkeypatch.setitem(sys.modules, "pallets_sphinx_themes", themes)
++
++    path = Path(__file__).resolve().parents[1] / "docs" / "conf.py"
++    spec = importlib.util.spec_from_file_location("flask_docs_conf_test", path)
++    module = importlib.util.module_from_spec(spec)
++    assert spec.loader is not None
++    spec.loader.exec_module(module)
++    return module
++
++
++def install_fake_docutils(monkeypatch):
++    nodes = types.ModuleType("docutils.nodes")
++    nodes.reference = lambda rawtext, words, refuri, **options: {
++        "rawtext": rawtext,
++        "words": words,
++        "refuri": refuri,
++        "options": options,
++    }
++    monkeypatch.setitem(sys.modules, "docutils.nodes", nodes)
++
++    roles = types.ModuleType("docutils.parsers.rst.roles")
++    roles.set_classes = lambda options: None
++    monkeypatch.setitem(sys.modules, "docutils.parsers.rst.roles", roles)
++
++
++class _Inliner:
++    def __init__(self, release: str) -> None:
++        self.document = types.SimpleNamespace(
++            settings=types.SimpleNamespace(
++                env=types.SimpleNamespace(
++                    app=types.SimpleNamespace(config=types.SimpleNamespace(release=release))
++                )
++            )
++        )
++
++
++def test_release_is_dev(monkeypatch):
++    module = load_docs_conf(monkeypatch)
++
++    assert module._release_is_dev("3.1.dev0") is True
++    assert module._release_is_dev("3.1.0") is False
++    assert module._release_is_dev("3.1rc1") is False
++
++
++def test_github_link_for_dev_release(monkeypatch):
++    module = load_docs_conf(monkeypatch)
++    install_fake_docutils(monkeypatch)
++
++    nodes, messages = module.github_link(
++        "gh",
++        "raw",
++        "docs/conf.py",
++        1,
++        _Inliner("3.1.dev0"),
++    )
++
++    assert messages == []
++    assert nodes[0]["refuri"] == "https://github.com/pallets/flask/tree/main/docs/conf.py"
++
++
++def test_github_link_for_tagged_release(monkeypatch):
++    module = load_docs_conf(monkeypatch)
++    install_fake_docutils(monkeypatch)
++
++    nodes, messages = module.github_link(
++        "gh",
++        "raw",
++        "docs/conf.py",
++        1,
++        _Inliner("3.1.0"),
++    )
++
++    assert messages == []
++    assert nodes[0]["refuri"] == "https://github.com/pallets/flask/tree/3.1.0/docs/conf.py"

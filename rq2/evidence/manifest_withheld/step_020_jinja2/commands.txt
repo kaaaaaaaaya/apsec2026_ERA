@@ -1,0 +1,22 @@
+python3 - <<'PY'
+from pathlib import Path
+import re
+files = [
+    'flask/src/flask/templating.py',
+    'flask/src/flask/sansio/scaffold.py',
+    'flask/tests/test_templating.py',
+    'flask/tests/test_blueprints.py',
+]
+patterns = {
+    'jinja_imports': r'(?:from jinja2|import jinja2)',
+    'render_template_calls': r'render_template(?:_string)?\(',
+    'jinja_env_refs': r'jinja_env',
+    'template_not_found': r'TemplateNotFound',
+}
+for path_str in files:
+    text = Path(path_str).read_text()
+    print(path_str)
+    print('  lines:', len(text.splitlines()))
+    for name, pat in patterns.items():
+        print(f'  {name}:', len(re.findall(pat, text)))
+PY

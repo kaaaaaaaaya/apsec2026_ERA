@@ -1,0 +1,53 @@
+--- /dev/null
++++ b/flask/tests/test_werkzeug_dependency.py
+@@ -0,0 +1,50 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++class WerkzeugDependencyTestCase(unittest.TestCase):
++    def test_werkzeug_remains_a_direct_root_dependency(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertIn("werkzeug>=3.1.0", pyproject["project"]["dependencies"])
++
++    def test_werkzeug_remains_a_direct_runtime_dependency(self) -> None:
++        wrappers_source = ROOT.joinpath("src", "flask", "wrappers.py").read_text()
++        self.assertIn("from werkzeug.wrappers import Request as RequestBase", wrappers_source)
++        self.assertIn("from werkzeug.wrappers import Response as ResponseBase", wrappers_source)
++        self.assertIn("class Request(RequestBase):", wrappers_source)
++        self.assertIn("class Response(ResponseBase):", wrappers_source)
++
++        helpers_source = ROOT.joinpath("src", "flask", "helpers.py").read_text()
++        self.assertIn("import werkzeug.utils", helpers_source)
++        self.assertIn("from werkzeug.exceptions import abort as _wz_abort", helpers_source)
++        self.assertIn("from werkzeug.utils import redirect as _wz_redirect", helpers_source)
++        self.assertIn("from werkzeug.wrappers import Response as BaseResponse", helpers_source)
++
++        app_source = ROOT.joinpath("src", "flask", "app.py").read_text()
++        self.assertIn("from werkzeug.datastructures import Headers", app_source)
++        self.assertIn("from werkzeug.routing import BuildError", app_source)
++        self.assertIn("from werkzeug.wrappers import Response as BaseResponse", app_source)
++
++        testing_source = ROOT.joinpath("src", "flask", "testing.py").read_text()
++        self.assertIn("import werkzeug.test", testing_source)
++        self.assertIn("from werkzeug.test import Client", testing_source)
++        self.assertIn("from werkzeug.wrappers import Request as BaseRequest", testing_source)
++
++    def test_werkzeug_remains_a_direct_test_dependency(self) -> None:
++        basic_tests = ROOT.joinpath("tests", "test_basic.py").read_text()
++        self.assertIn("import werkzeug.serving", basic_tests)
++        self.assertIn("from werkzeug.exceptions import BadRequest", basic_tests)
++        self.assertIn("from werkzeug.routing import BuildError", basic_tests)
++
++        helpers_tests = ROOT.joinpath("tests", "test_helpers.py").read_text()
++        self.assertIn("import werkzeug.exceptions", helpers_tests)
++
++
++if __name__ == "__main__":
++    unittest.main()

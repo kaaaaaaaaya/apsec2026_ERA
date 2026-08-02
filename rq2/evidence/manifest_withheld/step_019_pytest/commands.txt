@@ -1,0 +1,21 @@
+python3 - <<'PY'
+from pathlib import Path
+import re
+files = [
+    'flask/tests/conftest.py',
+    'flask/tests/test_cli.py',
+    'flask/tests/test_basic.py',
+    'flask/examples/tutorial/tests/conftest.py',
+    'flask/examples/javascript/tests/test_js_example.py',
+]
+for path_str in files:
+    text = Path(path_str).read_text()
+    fixture = len(re.findall(r'@pytest\.fixture', text))
+    param = len(re.findall(r'@pytest\.mark\.parametrize', text))
+    raises = len(re.findall(r'pytest\.raises', text))
+    warns = len(re.findall(r'pytest\.warns', text))
+    skip = len(re.findall(r'pytest\.mark\.(skipif|skip)', text))
+    print(path_str)
+    print('  lines:', len(text.splitlines()))
+    print('  fixtures:', fixture, 'parametrize:', param, 'raises:', raises, 'warns:', warns, 'skip:', skip)
+PY

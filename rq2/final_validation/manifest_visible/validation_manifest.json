@@ -1,0 +1,8 @@
+{
+  "repository": "flask",
+  "run_id": "001",
+  "started_at": "2026-05-10T03:21:00Z",
+  "ended_at": "2026-05-10T03:29:30Z",
+  "completed": true,
+  "prompt_b_repair_count": 0
+}

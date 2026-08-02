@@ -1,0 +1,10 @@
+--- ../logs/run_001/step_027_six/originals/test_example_celery_requirements.py.orig	2026-05-10 04:14:50
++++ tests/test_example_celery_requirements.py	2026-05-10 04:15:08
+@@ -14,6 +14,7 @@
+         self.assertNotIn("click-plugins==", requirements)
+         self.assertNotIn("click-repl==", requirements)
+         self.assertNotIn("prompt-toolkit==", requirements)
++        self.assertNotIn("six==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
+     def test_celery_example_still_has_direct_celery_usage(self) -> None:

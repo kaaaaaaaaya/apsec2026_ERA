@@ -1,0 +1,18 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_example_celery_requirements.py'
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/celery --no-deps
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib
+req = pathlib.Path('examples/celery/requirements.txt').read_text()
+pyproject = pathlib.Path('examples/celery/pyproject.toml').read_text()
+print('requirements has click-didyoumean?', 'click-didyoumean==' in req)
+print('requirements has click-plugins?', 'click-plugins==' in req)
+print('requirements has click-repl?', 'click-repl==' in req)
+print('requirements has prompt-toolkit?', 'prompt-toolkit==' in req)
+print('requirements has six?', 'six==' in req)
+print('requirements has wcwidth?', 'wcwidth==' in req)
+print('requirements has pytz?', 'pytz==' in req)
+print('requirements has async-timeout?', 'async-timeout==' in req)
+print('requirements has kombu?', 'kombu==' in req)
+print('pyproject has celery[redis]?', 'celery[redis]' in pyproject)
+PY
+$ cd flask && grep -n 'kombu' examples/celery/requirements.txt examples/celery/pyproject.toml || true

@@ -1,0 +1,12 @@
+--- /dev/null	2026-05-10 02:49:01
++++ tests/type_check/typing_contextvars.py	2026-05-10 02:48:27
+@@ -0,0 +1,9 @@
++from __future__ import annotations
++
++from contextvars import ContextVar
++from contextvars import Token
++
++request_id: ContextVar[str] = ContextVar("request_id", default="")
++token: Token[str] = request_id.set("abc123")
++current: str = request_id.get()
++request_id.reset(token)

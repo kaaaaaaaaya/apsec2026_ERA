@@ -1,0 +1,68 @@
+--- ../logs/run_001/step_048_jinja2/originals/test_jinja2_dependency.py.orig	2026-05-10 11:59:05
++++ tests/test_jinja2_dependency.py	2026-05-10 11:59:51
+@@ -1,19 +1,53 @@
+ from __future__ import annotations
+ 
++import importlib
+ import pathlib
++import sys
+ import tomllib
+ import unittest
+ 
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
+ 
+ 
+ class Jinja2DependencyTestCase(unittest.TestCase):
+-    def test_jinja2_remains_a_direct_root_dependency(self) -> None:
++    def test_jinja2_is_vendored_locally_instead_of_declared(self) -> None:
+         pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
+-        self.assertIn("jinja2>=3.1.2", pyproject["project"]["dependencies"])
++        self.assertNotIn("jinja2>=3.1.2", pyproject["project"]["dependencies"])
+ 
+-    def test_jinja2_remains_a_direct_templating_dependency(self) -> None:
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("jinja2==3.1.2", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/jinja/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "jinja2", "__init__.py")
++        package_environment = ROOT.joinpath("src", "jinja2", "environment.py")
++        package_loaders = ROOT.joinpath("src", "jinja2", "loaders.py")
++        package_license = ROOT.joinpath("src", "jinja2", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_environment.exists())
++        self.assertTrue(package_loaders.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_and_tests_resolve_local_jinja2_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "jinja2",
++            "jinja2.environment",
++            "jinja2.loaders",
++        ]:
++            sys.modules.pop(name, None)
++
++        jinja2 = importlib.import_module("jinja2")
++        self.assertEqual(
++            pathlib.Path(jinja2.__file__),
++            ROOT / "src" / "jinja2" / "__init__.py",
++        )
++
+         templating_source = ROOT.joinpath("src", "flask", "templating.py").read_text()
+         self.assertIn("from jinja2 import BaseLoader", templating_source)
+         self.assertIn("from jinja2 import Environment as BaseEnvironment", templating_source)
+@@ -29,7 +63,6 @@
+         debughelpers_source = ROOT.joinpath("src", "flask", "debughelpers.py").read_text()
+         self.assertIn("from jinja2.loaders import BaseLoader", debughelpers_source)
+ 
+-    def test_jinja2_remains_a_direct_test_dependency(self) -> None:
+         templating_tests = ROOT.joinpath("tests", "test_templating.py").read_text()
+         self.assertIn("from jinja2 import TemplateNotFound", templating_tests)
+         self.assertIn("from jinja2 import DictLoader", templating_tests)
+

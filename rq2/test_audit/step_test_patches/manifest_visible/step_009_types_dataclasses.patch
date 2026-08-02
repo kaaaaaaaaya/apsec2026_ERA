@@ -1,0 +1,19 @@
+--- /dev/null	2026-05-10 02:52:14
++++ tests/type_check/typing_dataclasses.py	2026-05-10 02:51:52
+@@ -0,0 +1,16 @@
++from __future__ import annotations
++
++from dataclasses import dataclass
++from dataclasses import field
++
++
++@dataclass(slots=True)
++class Page:
++    title: str
++    tags: list[str] = field(default_factory=list)
++
++
++page = Page("index")
++page.tags.append("docs")
++name: str = page.title
++labels: list[str] = page.tags

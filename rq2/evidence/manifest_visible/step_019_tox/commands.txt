@@ -1,0 +1,15 @@
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib, tomllib
+path = pathlib.Path('pyproject.toml')
+with path.open('rb') as f:
+    data = tomllib.load(f)
+print('dependency groups', sorted(data['dependency-groups']))
+print('default groups', data['tool']['uv']['default-groups'])
+print('tool keys', sorted(data['tool']))
+workflow = pathlib.Path('.github/workflows/tests.yaml').read_text()
+print('workflow has tox?', 'tox' in workflow)
+PY
+$ cd flask && grep -n '\\btox\\b|TOX_ENV|tool\\.tox' pyproject.toml uv.lock .github/workflows/tests.yaml tests/test_tooling_config.py tests/test_tox_config.py || true

@@ -1,0 +1,14 @@
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && python -m mypy tests/type_check
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib, tomllib
+with pathlib.Path('pyproject.toml').open('rb') as f:
+    data = tomllib.load(f)
+print('typing deps', data['dependency-groups']['typing'])
+print('tool keys', sorted(data['tool']))
+workflow = pathlib.Path('.github/workflows/tests.yaml').read_text()
+print('workflow has pyright?', 'pyright' in workflow)
+PY
+$ cd flask && grep -n 'pyright' pyproject.toml uv.lock .github/workflows/tests.yaml || true

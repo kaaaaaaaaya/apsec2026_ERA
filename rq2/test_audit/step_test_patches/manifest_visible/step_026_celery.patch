@@ -1,0 +1,22 @@
+--- ../logs/run_001/step_026_celery/originals/test_example_celery_requirements.py.orig	2026-05-10 04:11:07
++++ tests/test_example_celery_requirements.py	2026-05-10 04:11:19
+@@ -16,6 +16,19 @@
+         self.assertNotIn("prompt-toolkit==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
++    def test_celery_example_still_has_direct_celery_usage(self) -> None:
++        pyproject = ROOT.joinpath("examples", "celery", "pyproject.toml").read_text()
++        readme = ROOT.joinpath("examples", "celery", "README.md").read_text()
++        app_init = ROOT.joinpath("examples", "celery", "src", "task_app", "__init__.py").read_text()
++        tasks = ROOT.joinpath("examples", "celery", "src", "task_app", "tasks.py").read_text()
++        views = ROOT.joinpath("examples", "celery", "src", "task_app", "views.py").read_text()
+ 
++        self.assertIn('dependencies = ["flask", "celery[redis]"]', pyproject)
++        self.assertIn('$ celery -A make_celery worker --loglevel INFO', readme)
++        self.assertIn('from celery import Celery', app_init)
++        self.assertIn('from celery import shared_task', tasks)
++        self.assertIn('from celery.result import AsyncResult', views)
++
++
+ if __name__ == "__main__":
+     unittest.main()

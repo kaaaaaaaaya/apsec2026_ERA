@@ -1,0 +1,1 @@
+cd flask && PYTHONPATH=/tmp/flask_deps_nomarkupsafe:src python3 -m pytest tests/test_tox_configs.py tests/test_tests_workflow.py -q

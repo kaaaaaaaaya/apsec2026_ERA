@@ -1,0 +1,2 @@
+cd flask && PYTHONPATH=src:examples/javascript python3 -m pytest tests examples/javascript/tests -q
+cd flask && PYTHONPATH=src:examples/javascript python3 -m pytest tests examples/javascript/tests -q

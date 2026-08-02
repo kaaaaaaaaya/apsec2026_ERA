@@ -1,0 +1,45 @@
+--- /dev/null
++++ b/flask/tests/test_jinja2_dependency.py
+@@ -0,0 +1,42 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++class Jinja2DependencyTestCase(unittest.TestCase):
++    def test_jinja2_remains_a_direct_root_dependency(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertIn("jinja2>=3.1.2", pyproject["project"]["dependencies"])
++
++    def test_jinja2_remains_a_direct_templating_dependency(self) -> None:
++        templating_source = ROOT.joinpath("src", "flask", "templating.py").read_text()
++        self.assertIn("from jinja2 import BaseLoader", templating_source)
++        self.assertIn("from jinja2 import Environment as BaseEnvironment", templating_source)
++        self.assertIn("from jinja2 import Template", templating_source)
++        self.assertIn("from jinja2 import TemplateNotFound", templating_source)
++        self.assertIn("class Environment(BaseEnvironment):", templating_source)
++        self.assertIn("class DispatchingJinjaLoader(BaseLoader):", templating_source)
++
++        scaffold_source = ROOT.joinpath("src", "flask", "sansio", "scaffold.py").read_text()
++        self.assertIn("from jinja2 import BaseLoader", scaffold_source)
++        self.assertIn("from jinja2 import FileSystemLoader", scaffold_source)
++
++        debughelpers_source = ROOT.joinpath("src", "flask", "debughelpers.py").read_text()
++        self.assertIn("from jinja2.loaders import BaseLoader", debughelpers_source)
++
++    def test_jinja2_remains_a_direct_test_dependency(self) -> None:
++        templating_tests = ROOT.joinpath("tests", "test_templating.py").read_text()
++        self.assertIn("from jinja2 import TemplateNotFound", templating_tests)
++        self.assertIn("from jinja2 import DictLoader", templating_tests)
++
++        blueprint_tests = ROOT.joinpath("tests", "test_blueprints.py").read_text()
++        self.assertIn("from jinja2 import TemplateNotFound", blueprint_tests)
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,169 @@
+--- ../logs/run_001/step_031_docutils/originals/test_docs_conf.py.orig	2026-05-10 04:32:40
++++ tests/test_docs_conf.py	2026-05-10 04:33:19
+@@ -9,8 +9,69 @@
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ CONF_PATH = ROOT / "docs" / "conf.py"
++TABS_PATH = ROOT / "docs" / "_ext" / "flask_tabs.py"
+ 
+ 
++class _StubNode:
++    def __init__(
++        self,
++        rawtext: str = "",
++        text: str = "",
++        refuri: str | None = None,
++        **attributes: object,
++    ) -> None:
++        self.rawtext = rawtext
++        self.text = text
++        self.attributes = dict(attributes)
++        self.children: list[object] = []
++
++        if refuri is not None:
++            self.attributes["refuri"] = refuri
++
++    def __iadd__(self, other: object):
++        self.children.append(other)
++        return self
++
++    def __getitem__(self, key: str) -> object:
++        if key == "text":
++            return self.text
++
++        return self.attributes[key]
++
++
++class _StubSphinxDirective:
++    pass
++
++
++class _StubSphinxDocutils(types.ModuleType):
++    def __init__(self) -> None:
++        super().__init__("sphinx.util.docutils")
++        self.nodes = types.SimpleNamespace(
++            Node=_StubNode,
++            container=lambda *args, **kwargs: _StubNode(*args, **kwargs),
++            paragraph=lambda *args, **kwargs: _StubNode(*args, **kwargs),
++            strong=lambda text="", **kwargs: _StubNode(text=text, **kwargs),
++            reference=lambda rawtext, text, refuri, **options: _StubNode(
++                rawtext=rawtext, text=text, refuri=refuri, **options
++            ),
++        )
++        self.roles = types.SimpleNamespace(set_classes=lambda options: None)
++        self.SphinxDirective = _StubSphinxDirective
++
++
++def _make_sphinx_stub_modules() -> dict[str, types.ModuleType]:
++    sphinx = types.ModuleType("sphinx")
++    sphinx_util = types.ModuleType("sphinx.util")
++    sphinx_docutils = _StubSphinxDocutils()
++    sphinx.util = sphinx_util
++    sphinx_util.docutils = sphinx_docutils
++    return {
++        "sphinx": sphinx,
++        "sphinx.util": sphinx_util,
++        "sphinx.util.docutils": sphinx_docutils,
++    }
++
++
+ def _load_docs_conf(release: str):
+     flask_theme_support = types.ModuleType("flask_theme_support")
+     flask_theme_support.get_version = lambda project: (release, release)
+@@ -26,27 +87,6 @@
+         "parallel_write_safe": True,
+     }
+ 
+-    docutils = types.ModuleType("docutils")
+-    docutils_nodes = types.ModuleType("docutils.nodes")
+-    docutils_parsers = types.ModuleType("docutils.parsers")
+-    docutils_parsers_rst = types.ModuleType("docutils.parsers.rst")
+-    docutils_roles = types.ModuleType("docutils.parsers.rst.roles")
+-
+-    def reference(rawtext: str, text: str, refuri: str, **options: object) -> dict[str, object]:
+-        return {
+-            "rawtext": rawtext,
+-            "text": text,
+-            "refuri": refuri,
+-            **options,
+-        }
+-
+-    docutils_nodes.reference = reference
+-    docutils_roles.set_classes = lambda options: None
+-    docutils.nodes = docutils_nodes
+-    docutils.parsers = docutils_parsers
+-    docutils_parsers.rst = docutils_parsers_rst
+-    docutils_parsers_rst.roles = docutils_roles
+-
+     spec = importlib.util.spec_from_file_location(
+         f"test_docs_conf_{release.replace('.', '_')}", CONF_PATH
+     )
+@@ -54,11 +94,7 @@
+ 
+     stub_modules = {
+         "flask_theme_support": flask_theme_support,
+-        "docutils": docutils,
+-        "docutils.nodes": docutils_nodes,
+-        "docutils.parsers": docutils_parsers,
+-        "docutils.parsers.rst": docutils_parsers_rst,
+-        "docutils.parsers.rst.roles": docutils_roles,
++        **_make_sphinx_stub_modules(),
+     }
+ 
+     with mock.patch.dict(sys.modules, stub_modules, clear=False):
+@@ -69,6 +105,19 @@
+     return module
+ 
+ 
++def _load_flask_tabs():
++    spec = importlib.util.spec_from_file_location("test_flask_tabs", TABS_PATH)
++    module = importlib.util.module_from_spec(spec)
++    stub_modules = _make_sphinx_stub_modules()
++
++    with mock.patch.dict(sys.modules, stub_modules, clear=False):
++        assert spec.loader is not None
++        spec.loader.exec_module(module)
++
++    module._test_stub_modules = stub_modules
++    return module
++
++
+ def _make_inliner(release: str) -> types.SimpleNamespace:
+     return types.SimpleNamespace(
+         document=types.SimpleNamespace(
+@@ -124,6 +173,35 @@
+             "https://github.com/pallets/flask/tree/3.2.0/docs/conf.py",
+         )
+ 
++    def test_flask_tabs_uses_sphinx_docutils_imports(self) -> None:
++        tabs = _load_flask_tabs()
++        self.assertTrue(issubclass(tabs.TabsDirective, _StubSphinxDirective))
++        self.assertTrue(issubclass(tabs.TabDirective, _StubSphinxDirective))
++        self.assertTrue(issubclass(tabs.GroupTabDirective, _StubSphinxDirective))
+ 
++    def test_flask_tab_directive_wraps_title_and_body(self) -> None:
++        tabs = _load_flask_tabs()
++        directive = tabs.TabDirective.__new__(tabs.TabDirective)
++        directive.arguments = ["Install Flask"]
++        directive.content = ["pip install flask"]
++        directive.content_offset = 0
++
++        def nested_parse(content, offset, container) -> None:
++            container.children.append({"content": list(content), "offset": offset})
++
++        directive.state = types.SimpleNamespace(nested_parse=nested_parse)
++        result = directive.run()
++
++        self.assertEqual(len(result), 1)
++        container = result[0]
++        self.assertEqual(container["classes"], ["flask-tab"])
++        self.assertEqual(container.children[0]["classes"], ["flask-tab-title"])
++        self.assertEqual(container.children[0].children[0]["text"], "Install Flask")
++        self.assertEqual(
++            container.children[1],
++            {"content": ["pip install flask"], "offset": 0},
++        )
++
++
+ if __name__ == "__main__":
+     unittest.main()

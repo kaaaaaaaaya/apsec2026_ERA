@@ -1,0 +1,40 @@
+--- ../logs/run_001/step_019_tox/originals/test_tooling_config.py.orig	2026-05-10 03:45:11
++++ tests/test_tooling_config.py	2026-05-10 03:45:56
+@@ -14,22 +14,30 @@
+ 
+ 
+ class ToolingConfigTestCase(unittest.TestCase):
+-    def test_pyproject_does_not_require_pre_commit(self) -> None:
++    def test_pyproject_does_not_require_pre_commit_or_tox(self) -> None:
+         pyproject = _load_pyproject()
+         dependency_groups = pyproject["dependency-groups"]
+         self.assertNotIn("pre-commit", dependency_groups)
+-        self.assertEqual(pyproject["tool"]["uv"]["default-groups"], ["dev", "tests", "typing"])
++        self.assertNotIn("dev", dependency_groups)
++        self.assertEqual(pyproject["tool"]["uv"]["default-groups"], ["tests", "typing"])
+ 
+-    def test_tox_config_does_not_define_pre_commit_envs(self) -> None:
++    def test_pyproject_does_not_define_tox_tooling(self) -> None:
+         pyproject = _load_pyproject()
+-        tox_config = pyproject["tool"]["tox"]
+-        self.assertNotIn("style", tox_config)
+-        self.assertNotIn("update-pre_commit", tox_config)
++        self.assertNotIn("tox", pyproject["tool"])
+ 
+     def test_pre_commit_files_are_removed(self) -> None:
+         self.assertFalse(ROOT.joinpath(".pre-commit-config.yaml").exists())
+         self.assertFalse(ROOT.joinpath(".github", "workflows", "pre-commit.yaml").exists())
+ 
++    def test_tests_workflow_runs_without_tox(self) -> None:
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn(" tox ", workflow)
++        self.assertNotIn("TOX_ENV", workflow)
++        self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
++        self.assertIn("uv run --no-sync pytest -v --tb=short", workflow)
++        self.assertIn("uv run --no-sync mypy", workflow)
++        self.assertIn("uv run --no-sync pyright", workflow)
+ 
++
+ if __name__ == "__main__":
+     unittest.main()
+

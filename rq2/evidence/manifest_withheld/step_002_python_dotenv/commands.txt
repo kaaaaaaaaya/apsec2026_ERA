@@ -1,0 +1,2 @@
+cd flask && PYTHONPATH=/tmp/flask_deps_noblinker:src python3 -m pytest tests/test_cli.py -q
+cd flask && PYTHONPATH=/tmp/flask_deps_noblinker:src python3 -m pytest tests/test_cli.py::test_load_dotenv tests/test_cli.py::test_dotenv_path tests/test_cli.py::test_dotenv_without_python_dotenv tests/test_cli.py::test_env_file_option_without_python_dotenv tests/test_cli.py::test_disable_dotenv_from_env -q

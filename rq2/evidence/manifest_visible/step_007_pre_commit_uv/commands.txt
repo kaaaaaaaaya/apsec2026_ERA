@@ -1,0 +1,8 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y pre-commit-uv
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print('pre_commit_uv module:', importlib.util.find_spec('pre_commit_uv'))
+PY
+$ cd flask && grep -n 'pre-commit-uv' pyproject.toml uv.lock || true

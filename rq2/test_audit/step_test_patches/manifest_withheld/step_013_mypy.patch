@@ -1,0 +1,19 @@
+--- a/tests/test_tests_workflow.py
++++ b/tests/test_tests_workflow.py
+@@ -0,0 +1,16 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++
++TESTS_WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "tests.yaml"
++
++
++def test_tests_workflow_no_mypy_job():
++    text = TESTS_WORKFLOW.read_text(encoding="utf-8")
++
++    assert "\n  typing:\n" not in text
++    assert "cache mypy" not in text
++    assert ".mypy_cache" not in text
++    assert "tox run -e typing" not in text
++    assert "mypy|" not in text

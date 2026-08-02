@@ -1,0 +1,18 @@
+--- a/tests/test_ruff_workflow.py
++++ b/tests/test_ruff_workflow.py
+@@ -0,0 +1,15 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++
++PRE_COMMIT_WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "pre-commit.yaml"
++
++
++def test_precommit_workflow_no_ruff_commands():
++    text = PRE_COMMIT_WORKFLOW.read_text(encoding="utf-8")
++
++    assert "ruff" not in text
++    assert "python -m pip install ruff" not in text
++    assert "python -m ruff check ." not in text
++    assert "python -m ruff format --check ." not in text

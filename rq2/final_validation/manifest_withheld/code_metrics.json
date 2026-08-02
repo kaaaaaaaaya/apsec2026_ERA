@@ -1,0 +1,7 @@
+{
+  "loc_changed": 6,
+  "functions_added": 1,
+  "functions_changed": 1,
+  "functions_deleted": 0,
+  "notes": "Final validation applied one small repair in src/markupsafe/__init__.py by introducing a tiny _escape_str helper and routing escape() through it."
+}

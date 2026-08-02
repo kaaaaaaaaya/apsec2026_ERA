@@ -1,0 +1,16 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_pytest_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import tomllib
+from pathlib import Path
+root = Path('.')
+pyproject = tomllib.loads(root.joinpath('pyproject.toml').read_text())
+print('root tests group has pytest?', 'pytest' in pyproject['dependency-groups']['tests'])
+print('root tool.pytest exists?', 'pytest' in pyproject['tool'])
+workflow = root.joinpath('.github', 'workflows', 'tests.yaml').read_text()
+print('workflow runs pytest?', 'uv run --no-sync pytest -v --tb=short' in workflow)
+example_pyproject = tomllib.loads(root.joinpath('examples', 'javascript', 'pyproject.toml').read_text())
+print('example test extra has pytest?', 'pytest' in example_pyproject['project']['optional-dependencies']['test'])
+example_readme = root.joinpath('examples', 'javascript', 'README.rst').read_text()
+print('example readme mentions pytest?', 'coverage run -m pytest' in example_readme)
+PY

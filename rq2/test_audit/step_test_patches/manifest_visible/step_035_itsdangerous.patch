@@ -1,0 +1,41 @@
+--- /dev/null
++++ b/flask/tests/test_itsdangerous_dependency.py
+@@ -0,0 +1,38 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++class ItsdangerousDependencyTestCase(unittest.TestCase):
++    def test_itsdangerous_remains_a_direct_root_dependency(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertIn("itsdangerous>=2.2.0", pyproject["project"]["dependencies"])
++
++    def test_itsdangerous_remains_a_direct_session_dependency(self) -> None:
++        sessions_source = ROOT.joinpath("src", "flask", "sessions.py").read_text()
++        self.assertIn("from itsdangerous import BadSignature", sessions_source)
++        self.assertIn(
++            "from itsdangerous import URLSafeTimedSerializer", sessions_source
++        )
++        self.assertIn(
++            "class SecureCookieSessionInterface(SessionInterface):", sessions_source
++        )
++        self.assertIn("through the :mod:`itsdangerous` module.", sessions_source)
++        self.assertIn("return URLSafeTimedSerializer(", sessions_source)
++        self.assertIn("except BadSignature:", sessions_source)
++
++    def test_itsdangerous_support_is_part_of_runtime_and_docs(self) -> None:
++        json_tag_source = ROOT.joinpath("src", "flask", "json", "tag.py").read_text()
++        self.assertIn(":class:`itsdangerous.Serializer`.", json_tag_source)
++
++        docs_conf = ROOT.joinpath("docs", "conf.py").read_text()
++        self.assertIn('"itsdangerous": ("https://itsdangerous.palletsprojects.com/", None)', docs_conf)
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,8 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y cryptography
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && pytest tests/test_cli.py -q -k test_run_cert_adhoc
+$ cd flask && . .venv/bin/activate && python -m mypy tests/type_check
+$ cd flask && . .venv/bin/activate && python -m pip show cryptography || true
+$ cd flask && grep -n '"cryptography",' pyproject.toml || true
+$ cd flask && grep -n 'name = "cryptography"' uv.lock || true
+$ cd flask && grep -n 'cryptography\.\*' pyproject.toml || true

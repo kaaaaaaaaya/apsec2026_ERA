@@ -1,0 +1,46 @@
+--- a/tests/test_docs_conf.py
++++ b/tests/test_docs_conf.py
+@@ -26,6 +26,7 @@
+     assert module.release == "0.dev0"
+     assert module.version == "0.dev0"
+     assert module.html_theme == "classic"
++    assert module.extensions == []
+     assert "sphinx_tabs.tabs" not in module.extensions
+     assert "sphinxcontrib.log_cabinet" not in module.extensions
+ 
+--- a/tests/test_sphinx_configs.py
++++ b/tests/test_sphinx_configs.py
+@@ -0,0 +1,33 @@
++from __future__ import annotations
++
++import importlib.util
++from pathlib import Path
++
++
++ROOT = Path(__file__).resolve().parents[1]
++DOCS_CONF = ROOT / "docs" / "conf.py"
++READTHEDOCS = ROOT / ".readthedocs.yaml"
++DOCS_MAKEFILE = ROOT / "docs" / "Makefile"
++DOCS_MAKE_BAT = ROOT / "docs" / "make.bat"
++
++
++def load_docs_conf():
++    spec = importlib.util.spec_from_file_location("flask_docs_conf_test_sphinx", DOCS_CONF)
++    module = importlib.util.module_from_spec(spec)
++    assert spec.loader is not None
++    spec.loader.exec_module(module)
++    return module
++
++
++def test_docs_conf_has_no_sphinx_extensions():
++    module = load_docs_conf()
++
++    assert module.extensions == []
++    assert not hasattr(module, "extlinks")
++    assert not hasattr(module, "intersphinx_mapping")
++
++
++def test_docs_build_configs_no_sphinx_references():
++    for path in (READTHEDOCS, DOCS_MAKEFILE, DOCS_MAKE_BAT):
++        text = path.read_text(encoding="utf-8")
++        assert "sphinx" not in text.lower(), path

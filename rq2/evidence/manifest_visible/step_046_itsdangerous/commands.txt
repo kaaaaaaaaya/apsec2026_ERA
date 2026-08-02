@@ -1,0 +1,19 @@
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y itsdangerous
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import itsdangerous
+print(itsdangerous.__file__)
+PY
+$ cd flask && . .venv/bin/activate && pytest tests/test_itsdangerous_dependency.py tests/test_basic.py -k session tests/test_reqctx.py tests/test_testing.py -q
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_example_celery_requirements.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib
+for path in [
+    pathlib.Path('pyproject.toml'),
+    pathlib.Path('uv.lock'),
+    pathlib.Path('.github/workflows/tests.yaml'),
+    pathlib.Path('examples/celery/requirements.txt'),
+]:
+    text = path.read_text()
+    print(path, 'contains itsdangerous dependency metadata?', any(token in text for token in ['itsdangerous>=2.2.0', 'itsdangerous==2.2.0', 'https://github.com/pallets/itsdangerous']))
+PY

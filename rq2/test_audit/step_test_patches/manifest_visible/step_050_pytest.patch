@@ -1,0 +1,101 @@
+--- ../logs/run_001/step_050_pytest/originals/test_pytest_dependency.py.orig	2026-05-10 12:16:04
++++ tests/test_pytest_dependency.py	2026-05-10 12:18:40
+@@ -4,30 +4,41 @@
+ import tomllib
+ import unittest
+ 
++import pytest
+ 
++
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
+ 
+ 
+ class PytestDependencyTestCase(unittest.TestCase):
+-    def test_pytest_remains_a_direct_root_test_dependency(self) -> None:
++    def test_pytest_is_vendored_locally_instead_of_declared(self) -> None:
+         pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
+-        self.assertIn("pytest", pyproject["dependency-groups"]["tests"])
++        self.assertEqual(pyproject["dependency-groups"]["tests"], [])
+         self.assertIn("pytest", pyproject["tool"])
+         self.assertIn("ini_options", pyproject["tool"]["pytest"])
+ 
+         workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
+         self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
+-        self.assertIn("uv run --no-sync pytest -v --tb=short", workflow)
++        self.assertIn("uv run --no-sync python -m pytest -v --tb=short", workflow)
++        self.assertNotIn("uv run --no-sync pytest -v --tb=short", workflow)
+ 
+-    def test_pytest_remains_a_direct_example_test_dependency(self) -> None:
++        self.assertTrue(ROOT.joinpath("src", "pytest", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "_pytest", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "pluggy", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "iniconfig", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "pytest-9.0.3.dist-info", "METADATA").exists())
++
++    def test_pytest_is_vendored_for_example_tests_too(self) -> None:
+         example_root = ROOT / "examples" / "javascript"
+         pyproject = tomllib.loads(example_root.joinpath("pyproject.toml").read_text())
+-        self.assertIn("pytest", pyproject["project"]["optional-dependencies"]["test"])
++        self.assertEqual(pyproject["project"]["optional-dependencies"]["test"], [])
+         self.assertIn("pytest", pyproject["tool"])
+         self.assertIn("ini_options", pyproject["tool"]["pytest"])
+ 
+         readme = example_root.joinpath("README.rst").read_text()
+-        self.assertIn("coverage run -m pytest", readme)
++        self.assertIn("PYTHONPATH=../../src coverage run -m pytest", readme)
++        self.assertNotIn("pip install -e '.[test]'", readme)
+ 
+         conftest = example_root.joinpath("tests", "conftest.py").read_text()
+         self.assertIn("import pytest", conftest)
+@@ -36,6 +47,12 @@
+         self.assertIn("import pytest", test_file)
+         self.assertIn("@pytest.mark.parametrize", test_file)
+ 
++    def test_local_pytest_package_resolves_from_src(self) -> None:
++        self.assertEqual(
++            pathlib.Path(pytest.__file__),
++            ROOT / "src" / "pytest" / "__init__.py",
++        )
+ 
++
+ if __name__ == "__main__":
+     unittest.main()
+
+--- ../logs/run_001/step_050_pytest/originals/test_tooling_config.py.orig	2026-05-10 12:16:04
++++ tests/test_tooling_config.py	2026-05-10 12:17:06
+@@ -14,12 +14,13 @@
+ 
+ 
+ class ToolingConfigTestCase(unittest.TestCase):
+-    def test_pyproject_does_not_require_pre_commit_tox_or_mypy(self) -> None:
++    def test_pyproject_does_not_require_pre_commit_tox_mypy_or_external_pytest(self) -> None:
+         pyproject = _load_pyproject()
+         dependency_groups = pyproject["dependency-groups"]
+         self.assertNotIn("pre-commit", dependency_groups)
+         self.assertNotIn("dev", dependency_groups)
+         self.assertNotIn("typing", dependency_groups)
++        self.assertEqual(dependency_groups["tests"], [])
+         self.assertEqual(pyproject["tool"]["uv"]["default-groups"], ["tests"])
+ 
+     def test_pyproject_does_not_define_tox_tooling(self) -> None:
+@@ -35,7 +36,7 @@
+         self.assertNotIn("pyright", pyproject["tool"])
+         self.assertNotIn("mypy", pyproject["tool"])
+ 
+-    def test_tests_workflow_runs_without_tox_pyright_or_mypy(self) -> None:
++    def test_tests_workflow_runs_without_tox_pyright_mypy_or_external_pytest(self) -> None:
+         workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
+         self.assertNotIn(" tox ", workflow)
+         self.assertNotIn("TOX_ENV", workflow)
+@@ -43,7 +44,8 @@
+         self.assertNotIn("mypy", workflow)
+         self.assertNotIn("typing:", workflow)
+         self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
+-        self.assertIn("uv run --no-sync pytest -v --tb=short", workflow)
++        self.assertIn("uv run --no-sync python -m pytest -v --tb=short", workflow)
++        self.assertNotIn("uv run --no-sync pytest -v --tb=short", workflow)
+ 
+ 
+ if __name__ == "__main__":
+

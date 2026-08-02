@@ -1,0 +1,7 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y sphinx-tabs
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip install sphinx pallets-sphinx-themes docutils
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && sphinx-build -E -W -b dirhtml docs docs/_build/dirhtml
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && grep -n 'sphinx_tabs\.tabs\|sphinx-tabs' docs/conf.py pyproject.toml uv.lock || true

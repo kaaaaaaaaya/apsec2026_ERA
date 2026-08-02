@@ -1,0 +1,1 @@
+cd flask && PYTHONPATH=/tmp/flask_deps_nomarkupsafe:src python3 -m pytest tests/test_uv_configs.py -q

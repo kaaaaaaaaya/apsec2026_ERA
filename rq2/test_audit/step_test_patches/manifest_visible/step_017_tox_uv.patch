@@ -1,0 +1,35 @@
+--- /dev/null	2026-05-10 03:37:49
++++ tests/test_tox_config.py	2026-05-10 03:37:15
+@@ -0,0 +1,32 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++
++def _load_pyproject() -> dict[str, object]:
++    with pathlib.Path(__file__).resolve().parent.parent.joinpath("pyproject.toml").open("rb") as f:
++        return tomllib.load(f)
++
++
++class ToxConfigTestCase(unittest.TestCase):
++    def test_dev_group_does_not_require_tox_uv(self) -> None:
++        pyproject = _load_pyproject()
++        dependency_groups = pyproject["dependency-groups"]
++        dev = dependency_groups["dev"]
++        self.assertIn("tox", dev)
++        self.assertNotIn("tox-uv", dev)
++
++    def test_tox_env_run_base_uses_builtin_runner_settings(self) -> None:
++        pyproject = _load_pyproject()
++        env_run_base = pyproject["tool"]["tox"]["env_run_base"]
++        self.assertNotIn("runner", env_run_base)
++        self.assertNotIn("constrain_package_deps", env_run_base)
++        self.assertNotIn("use_frozen_constraints", env_run_base)
++        self.assertEqual(env_run_base["package"], "wheel")
++        self.assertEqual(env_run_base["dependency_groups"], ["tests"])
++
++
++if __name__ == "__main__":
++    unittest.main()

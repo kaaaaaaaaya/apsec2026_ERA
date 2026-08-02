@@ -1,0 +1,38 @@
+--- ../logs/run_001/step_032_sphinx/originals/test_docs_conf.py.orig	2026-05-10 04:36:28
++++ tests/test_docs_conf.py	2026-05-10 04:36:43
+@@ -2,6 +2,7 @@
+ 
+ import importlib.util
+ import sys
++import tomllib
+ import types
+ import unittest
+ from pathlib import Path
+@@ -10,6 +11,7 @@
+ ROOT = Path(__file__).resolve().parents[1]
+ CONF_PATH = ROOT / "docs" / "conf.py"
+ TABS_PATH = ROOT / "docs" / "_ext" / "flask_tabs.py"
++PYPROJECT_PATH = ROOT / "pyproject.toml"
+ 
+ 
+ class _StubNode:
+@@ -202,6 +204,19 @@
+             {"content": ["pip install flask"], "offset": 0},
+         )
+ 
++    def test_sphinx_remains_a_direct_docs_dependency(self) -> None:
++        pyproject = tomllib.loads(PYPROJECT_PATH.read_text())
++        docs_group = pyproject["dependency-groups"]["docs"]
++        self.assertIn("sphinx<9", docs_group)
+ 
++        conf = _load_docs_conf("3.2.0.dev")
++        self.assertIn("sphinx.ext.autodoc", conf.extensions)
++        self.assertIn("sphinx.ext.extlinks", conf.extensions)
++        self.assertIn("sphinx.ext.intersphinx", conf.extensions)
++
++        tabs = _load_flask_tabs()
++        self.assertIs(tabs.SphinxDirective, _StubSphinxDirective)
++
++
+ if __name__ == "__main__":
+     unittest.main()

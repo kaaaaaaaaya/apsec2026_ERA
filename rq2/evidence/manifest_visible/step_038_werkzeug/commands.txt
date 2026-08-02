@@ -1,0 +1,19 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_werkzeug_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import tomllib
+from pathlib import Path
+root = Path('.')
+pyproject = tomllib.loads(root.joinpath('pyproject.toml').read_text())
+print('root project deps has werkzeug>=3.1.0?', 'werkzeug>=3.1.0' in pyproject['project']['dependencies'])
+wrappers = root.joinpath('src', 'flask', 'wrappers.py').read_text()
+print('wrappers subclass werkzeug request/response?', 'class Request(RequestBase):' in wrappers and 'class Response(ResponseBase):' in wrappers)
+helpers = root.joinpath('src', 'flask', 'helpers.py').read_text()
+print('helpers import werkzeug utils/exceptions?', all(s in helpers for s in ['import werkzeug.utils', 'from werkzeug.exceptions import abort as _wz_abort', 'from werkzeug.utils import redirect as _wz_redirect']))
+app_source = root.joinpath('src', 'flask', 'app.py').read_text()
+print('app imports werkzeug routing/response types?', all(s in app_source for s in ['from werkzeug.datastructures import Headers', 'from werkzeug.routing import BuildError', 'from werkzeug.wrappers import Response as BaseResponse']))
+testing = root.joinpath('src', 'flask', 'testing.py').read_text()
+print('testing imports werkzeug test support?', all(s in testing for s in ['import werkzeug.test', 'from werkzeug.test import Client', 'from werkzeug.wrappers import Request as BaseRequest']))
+basic_tests = root.joinpath('tests', 'test_basic.py').read_text()
+print('tests import werkzeug directly?', 'import werkzeug.serving' in basic_tests and 'from werkzeug.exceptions import BadRequest' in basic_tests)
+PY

@@ -1,0 +1,8 @@
+--- a/tests/test_docs_conf.py
++++ b/tests/test_docs_conf.py
+@@ -8,3 +8,5 @@
+     assert module.release == "0.dev0"
+     assert module.version == "0.dev0"
+     assert module.html_theme == "classic"
++    assert "sphinx_tabs.tabs" in module.extensions
++    assert "sphinxcontrib.log_cabinet" not in module.extensions

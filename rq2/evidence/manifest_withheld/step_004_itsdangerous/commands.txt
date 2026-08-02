@@ -1,0 +1,2 @@
+cd flask && PYTHONPATH=/tmp/flask_deps_noblinker:src python3 -m pytest tests/test_basic.py -k 'session' -q
+cd flask && PYTHONPATH=/tmp/flask_deps_noblinker:src python3 -m pytest tests/test_reqctx.py -k 'session' tests/test_testing.py -k 'session' tests/test_session_interface.py -q

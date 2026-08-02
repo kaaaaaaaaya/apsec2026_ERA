@@ -1,0 +1,10 @@
+--- ../logs/run_001/step_024_click_repl/originals/test_example_celery_requirements.py.orig	2026-05-10 04:04:49
++++ tests/test_example_celery_requirements.py	2026-05-10 04:05:04
+@@ -12,6 +12,7 @@
+         requirements = ROOT.joinpath("examples", "celery", "requirements.txt").read_text()
+         self.assertNotIn("click-didyoumean==", requirements)
+         self.assertNotIn("click-plugins==", requirements)
++        self.assertNotIn("click-repl==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
+ 

@@ -1,0 +1,26 @@
+--- a/tests/test_click_local.py
++++ b/tests/test_click_local.py
+@@ -0,0 +1,23 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++import click
++from click.testing import CliRunner
++
++
++def test_local_click_package_is_used():
++    module_path = Path(click.__file__).resolve()
++
++    assert module_path.parts[-3:] == ("src", "click", "__init__.py")
++
++
++def test_local_click_cli_runner_basic_command():
++    @click.command()
++    def hello() -> None:
++        click.echo("hello")
++
++    result = CliRunner().invoke(hello)
++
++    assert result.exit_code == 0
++    assert result.output == "hello\n"

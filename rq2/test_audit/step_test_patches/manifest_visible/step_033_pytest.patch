@@ -1,0 +1,44 @@
+--- /dev/null
++++ b/flask/tests/test_pytest_dependency.py
+@@ -0,0 +1,41 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++class PytestDependencyTestCase(unittest.TestCase):
++    def test_pytest_remains_a_direct_root_test_dependency(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertIn("pytest", pyproject["dependency-groups"]["tests"])
++        self.assertIn("pytest", pyproject["tool"])
++        self.assertIn("ini_options", pyproject["tool"]["pytest"])
++
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
++        self.assertIn("uv run --no-sync pytest -v --tb=short", workflow)
++
++    def test_pytest_remains_a_direct_example_test_dependency(self) -> None:
++        example_root = ROOT / "examples" / "javascript"
++        pyproject = tomllib.loads(example_root.joinpath("pyproject.toml").read_text())
++        self.assertIn("pytest", pyproject["project"]["optional-dependencies"]["test"])
++        self.assertIn("pytest", pyproject["tool"])
++        self.assertIn("ini_options", pyproject["tool"]["pytest"])
++
++        readme = example_root.joinpath("README.rst").read_text()
++        self.assertIn("coverage run -m pytest", readme)
++
++        conftest = example_root.joinpath("tests", "conftest.py").read_text()
++        self.assertIn("import pytest", conftest)
++
++        test_file = example_root.joinpath("tests", "test_js_example.py").read_text()
++        self.assertIn("import pytest", test_file)
++        self.assertIn("@pytest.mark.parametrize", test_file)
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,78 @@
+--- /dev/null	2026-05-10 12:41:20
++++ tests/test_docutils_dependency.py	2026-05-10 12:40:54
+@@ -0,0 +1,74 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class DocutilsDependencyTestCase(unittest.TestCase):
++    def test_docutils_is_vendored_locally_instead_of_locked_externally(self) -> None:
++        uv_lock = ROOT.joinpath("uv.lock").read_text()
++        self.assertNotIn('name = "docutils"', uv_lock)
++        self.assertNotIn('{ name = "docutils" }', uv_lock)
++
++        package_init = ROOT.joinpath("src", "docutils", "__init__.py")
++        package_nodes = ROOT.joinpath("src", "docutils", "nodes.py")
++        package_core = ROOT.joinpath("src", "docutils", "core.py")
++        package_rst = ROOT.joinpath("src", "docutils", "parsers", "rst", "__init__.py")
++        dist_info = ROOT.joinpath("src", "docutils-0.22.4.dist-info", "METADATA")
++        license_file = ROOT.joinpath("src", "docutils-0.22.4.dist-info", "licenses", "COPYING.rst")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_nodes.exists())
++        self.assertTrue(package_core.exists())
++        self.assertTrue(package_rst.exists())
++        self.assertTrue(dist_info.exists())
++        self.assertTrue(license_file.exists())
++
++    def test_sphinx_and_local_extensions_resolve_local_docutils(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "docutils",
++            "docutils.nodes",
++            "docutils.core",
++            "docutils.parsers",
++            "docutils.parsers.rst",
++        ]:
++            sys.modules.pop(name, None)
++
++        docutils = importlib.import_module("docutils")
++        docutils_nodes = importlib.import_module("docutils.nodes")
++        docutils_core = importlib.import_module("docutils.core")
++        self.assertEqual(
++            pathlib.Path(docutils.__file__),
++            ROOT / "src" / "docutils" / "__init__.py",
++        )
++        self.assertEqual(
++            pathlib.Path(docutils_nodes.__file__),
++            ROOT / "src" / "docutils" / "nodes.py",
++        )
++        self.assertEqual(
++            pathlib.Path(docutils_core.__file__),
++            ROOT / "src" / "docutils" / "core.py",
++        )
++
++        sphinx_application = ROOT.joinpath("src", "sphinx", "application.py").read_text()
++        self.assertIn("from docutils.parsers.rst import Directive, roles", sphinx_application)
++
++        sphinx_docutils = ROOT.joinpath("src", "sphinx", "util", "docutils.py").read_text()
++        self.assertIn("import docutils", sphinx_docutils)
++        self.assertIn("from docutils import nodes", sphinx_docutils)
++        self.assertIn("from docutils.parsers.rst import Directive, directives, roles", sphinx_docutils)
++
++        tabs_extension = ROOT.joinpath("docs", "_ext", "flask_tabs.py").read_text()
++        self.assertIn("from sphinx.util.docutils import nodes", tabs_extension)
++        self.assertIn("from sphinx.util.docutils import SphinxDirective", tabs_extension)
++
++
++if __name__ == "__main__":
++    unittest.main()
+

@@ -1,0 +1,24 @@
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y pytest pluggy iniconfig
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pytest, pluggy, iniconfig, importlib.metadata
+print(pytest.__file__)
+print(pluggy.__file__)
+print(iniconfig.__file__)
+print(importlib.metadata.version('pytest'))
+PY
+$ cd flask && . .venv/bin/activate && python -m pytest tests/test_pytest_dependency.py tests/test_tooling_config.py tests/test_cli.py -q
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/javascript --no-deps
+$ cd flask && . .venv/bin/activate && (cd examples/javascript && PYTHONPATH=../../src python -m pytest tests -q)
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib
+for path in [
+    pathlib.Path('pyproject.toml'),
+    pathlib.Path('uv.lock'),
+    pathlib.Path('.github/workflows/tests.yaml'),
+    pathlib.Path('examples/javascript/pyproject.toml'),
+    pathlib.Path('examples/javascript/README.rst'),
+]:
+    text = path.read_text()
+    print(path, 'contains pytest dependency metadata?', any(token in text for token in ['pytest', 'pluggy', 'iniconfig']) and 'tool.pytest.ini_options' not in text)
+PY

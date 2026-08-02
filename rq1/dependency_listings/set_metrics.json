@@ -1,0 +1,12 @@
+{
+  "manifest_visible_count": 114,
+  "manifest_withheld_count": 28,
+  "intersection_count": 27,
+  "union_count": 115,
+  "manifest_visible_only_count": 87,
+  "manifest_withheld_only_count": 1,
+  "manifest_withheld_only": [
+    "watchdog"
+  ],
+  "normalization": "lowercase; underscore converted to hyphen"
+}

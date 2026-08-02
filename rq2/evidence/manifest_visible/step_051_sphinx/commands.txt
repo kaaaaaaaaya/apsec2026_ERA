@@ -1,0 +1,22 @@
+$ cd flask && . .venv/bin/activate && python -m pip download --no-deps sphinx==8.1.3 -d /tmp/flask_sphinx_vendor
+$ python3 - <<'PY'
+import zipfile, pathlib
+wheel = pathlib.Path('/tmp/flask_sphinx_vendor/sphinx-8.1.3-py3-none-any.whl')
+out = pathlib.Path('/tmp/flask_sphinx_vendor/extracted')
+out.mkdir(parents=True, exist_ok=True)
+with zipfile.ZipFile(wheel) as zf:
+    zf.extractall(out)
+PY
+$ cp -R /tmp/flask_sphinx_vendor/extracted/sphinx flask/src/
+$ cp -R /tmp/flask_sphinx_vendor/extracted/sphinx-8.1.3.dist-info flask/src/
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y sphinx
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.metadata, pathlib, sphinx
+print(sphinx.__file__)
+print(importlib.metadata.version('sphinx'))
+print(pathlib.Path(sphinx.__file__).resolve())
+PY
+$ cd flask && . .venv/bin/activate && python -m pytest tests/test_sphinx_dependency.py -q
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && python -m sphinx -W -b dirhtml docs docs/_build/dirhtml

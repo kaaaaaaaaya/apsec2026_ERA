@@ -1,0 +1,21 @@
+--- /dev/null	2026-05-10 03:57:31
++++ tests/test_example_celery_requirements.py	2026-05-10 03:57:07
+@@ -0,0 +1,18 @@
++from __future__ import annotations
++
++import pathlib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++class CeleryExampleRequirementsTestCase(unittest.TestCase):
++    def test_click_didyoumean_not_pinned_directly(self) -> None:
++        requirements = ROOT.joinpath("examples", "celery", "requirements.txt").read_text()
++        self.assertNotIn("click-didyoumean==", requirements)
++        self.assertIn("celery[redis]==5.2.7", requirements)
++
++
++if __name__ == "__main__":
++    unittest.main()

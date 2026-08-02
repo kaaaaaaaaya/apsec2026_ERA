@@ -1,0 +1,120 @@
+--- /dev/null	2026-05-10 03:10:01
++++ tests/test_docs_conf.py	2026-05-10 03:09:11
+@@ -0,0 +1,117 @@
++from __future__ import annotations
++
++import importlib.util
++import sys
++import types
++import unittest
++from pathlib import Path
++from unittest import mock
++
++ROOT = Path(__file__).resolve().parents[1]
++CONF_PATH = ROOT / "docs" / "conf.py"
++
++
++def _load_docs_conf(release: str):
++    pallets_sphinx_themes = types.ModuleType("pallets_sphinx_themes")
++    pallets_sphinx_themes.get_version = lambda project: (release, release)
++
++    class ProjectLink:
++        def __init__(self, text: str, url: str) -> None:
++            self.text = text
++            self.url = url
++
++    pallets_sphinx_themes.ProjectLink = ProjectLink
++
++    docutils = types.ModuleType("docutils")
++    docutils_nodes = types.ModuleType("docutils.nodes")
++    docutils_parsers = types.ModuleType("docutils.parsers")
++    docutils_parsers_rst = types.ModuleType("docutils.parsers.rst")
++    docutils_roles = types.ModuleType("docutils.parsers.rst.roles")
++
++    def reference(rawtext: str, text: str, refuri: str, **options: object) -> dict[str, object]:
++        return {
++            "rawtext": rawtext,
++            "text": text,
++            "refuri": refuri,
++            **options,
++        }
++
++    docutils_nodes.reference = reference
++    docutils_roles.set_classes = lambda options: None
++    docutils.nodes = docutils_nodes
++    docutils.parsers = docutils_parsers
++    docutils_parsers.rst = docutils_parsers_rst
++    docutils_parsers_rst.roles = docutils_roles
++
++    spec = importlib.util.spec_from_file_location(
++        f"test_docs_conf_{release.replace('.', '_')}", CONF_PATH
++    )
++    module = importlib.util.module_from_spec(spec)
++
++    stub_modules = {
++        "pallets_sphinx_themes": pallets_sphinx_themes,
++        "docutils": docutils,
++        "docutils.nodes": docutils_nodes,
++        "docutils.parsers": docutils_parsers,
++        "docutils.parsers.rst": docutils_parsers_rst,
++        "docutils.parsers.rst.roles": docutils_roles,
++    }
++
++    with mock.patch.dict(sys.modules, stub_modules, clear=False):
++        assert spec.loader is not None
++        spec.loader.exec_module(module)
++
++    module._test_stub_modules = stub_modules
++    return module
++
++
++def _make_inliner(release: str) -> types.SimpleNamespace:
++    return types.SimpleNamespace(
++        document=types.SimpleNamespace(
++            settings=types.SimpleNamespace(
++                env=types.SimpleNamespace(
++                    app=types.SimpleNamespace(
++                        config=types.SimpleNamespace(release=release)
++                    )
++                )
++            )
++        )
++    )
++
++
++class DocsConfTestCase(unittest.TestCase):
++    def test_is_dev_release(self) -> None:
++        conf = _load_docs_conf("3.2.0.dev")
++        self.assertTrue(conf._is_dev_release("3.2.0.dev"))
++        self.assertTrue(conf._is_dev_release("3.2.0.dev1"))
++        self.assertFalse(conf._is_dev_release("3.2.0"))
++        self.assertFalse(conf._is_dev_release("3.2.0.post1"))
++
++    def test_github_link_uses_main_for_dev_release(self) -> None:
++        conf = _load_docs_conf("3.2.0.dev")
++        with mock.patch.dict(sys.modules, conf._test_stub_modules, clear=False):
++            nodes, messages = conf.github_link(
++                "gh", "", "docs/conf.py", 1, _make_inliner("3.2.0.dev")
++            )
++        self.assertEqual(messages, [])
++        self.assertEqual(
++            nodes[0]["refuri"],
++            "https://github.com/pallets/flask/tree/main/docs/conf.py",
++        )
++
++    def test_github_link_uses_release_tag_for_final_release(self) -> None:
++        conf = _load_docs_conf("3.2.0")
++        with mock.patch.dict(sys.modules, conf._test_stub_modules, clear=False):
++            nodes, messages = conf.github_link(
++                "gh", "", "Config <docs/conf.py>", 1, _make_inliner("3.2.0")
++            )
++        self.assertEqual(messages, [])
++        self.assertEqual(nodes[0]["text"], "Config")
++        self.assertEqual(
++            nodes[0]["refuri"],
++            "https://github.com/pallets/flask/tree/3.2.0/docs/conf.py",
++        )
++
++
++if __name__ == "__main__":
++    unittest.main()

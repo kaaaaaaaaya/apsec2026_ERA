@@ -1,0 +1,94 @@
+--- ../logs/run_001/step_051_sphinx/originals/test_docs_conf.py.orig	2026-05-10 12:30:14
++++ tests/test_docs_conf.py	2026-05-10 12:31:19
+@@ -204,10 +204,10 @@
+             {"content": ["pip install flask"], "offset": 0},
+         )
+ 
+-    def test_sphinx_remains_a_direct_docs_dependency(self) -> None:
++    def test_docs_extensions_continue_to_use_sphinx_apis_without_external_metadata(self) -> None:
+         pyproject = tomllib.loads(PYPROJECT_PATH.read_text())
+         docs_group = pyproject["dependency-groups"]["docs"]
+-        self.assertIn("sphinx<9", docs_group)
++        self.assertEqual(docs_group, [])
+ 
+         conf = _load_docs_conf("3.2.0.dev")
+         self.assertIn("sphinx.ext.autodoc", conf.extensions)
+
+--- /dev/null	2026-05-10 12:34:04
++++ tests/test_sphinx_dependency.py	2026-05-10 12:33:29
+@@ -0,0 +1,74 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class SphinxDependencyTestCase(unittest.TestCase):
++    def test_sphinx_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertEqual(pyproject["dependency-groups"]["docs"], [])
++
++        uv_lock = ROOT.joinpath("uv.lock").read_text()
++        self.assertNotIn('name = "sphinx"', uv_lock)
++        self.assertNotIn('name = "sphinx-notfound-page"', uv_lock)
++
++        readthedocs = ROOT.joinpath(".readthedocs.yaml").read_text()
++        self.assertIn("python -m sphinx -W -b dirhtml docs", readthedocs)
++        self.assertNotIn("sphinx-build", readthedocs)
++
++        makefile = ROOT.joinpath("docs", "Makefile").read_text()
++        self.assertIn("SPHINXBUILD   ?= PYTHONPATH=../src python -m sphinx", makefile)
++        self.assertNotIn("SPHINXBUILD   ?= sphinx-build", makefile)
++
++        make_bat = ROOT.joinpath("docs", "make.bat").read_text()
++        self.assertIn("set SPHINXBUILD=python -m sphinx", make_bat)
++        self.assertNotIn("set SPHINXBUILD=sphinx-build", make_bat)
++
++        package_init = ROOT.joinpath("src", "sphinx", "__init__.py")
++        package_main = ROOT.joinpath("src", "sphinx", "__main__.py")
++        package_build = ROOT.joinpath("src", "sphinx", "cmd", "build.py")
++        package_autodoc = ROOT.joinpath("src", "sphinx", "ext", "autodoc", "__init__.py")
++        dist_info = ROOT.joinpath("src", "sphinx-8.1.3.dist-info", "METADATA")
++        license_file = ROOT.joinpath("src", "sphinx-8.1.3.dist-info", "LICENSE.rst")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_main.exists())
++        self.assertTrue(package_build.exists())
++        self.assertTrue(package_autodoc.exists())
++        self.assertTrue(dist_info.exists())
++        self.assertTrue(license_file.exists())
++
++    def test_docs_configuration_resolves_local_sphinx_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in ["sphinx", "sphinx.cmd", "sphinx.cmd.build", "sphinx.ext.autodoc"]:
++            sys.modules.pop(name, None)
++
++        sphinx = importlib.import_module("sphinx")
++        sphinx_build = importlib.import_module("sphinx.cmd.build")
++        sphinx_autodoc = importlib.import_module("sphinx.ext.autodoc")
++        self.assertEqual(pathlib.Path(sphinx.__file__), ROOT / "src" / "sphinx" / "__init__.py")
++        self.assertEqual(
++            pathlib.Path(sphinx_build.__file__),
++            ROOT / "src" / "sphinx" / "cmd" / "build.py",
++        )
++        self.assertEqual(
++            pathlib.Path(sphinx_autodoc.__file__),
++            ROOT / "src" / "sphinx" / "ext" / "autodoc" / "__init__.py",
++        )
++
++        conf_source = ROOT.joinpath("docs", "conf.py").read_text()
++        self.assertIn('"sphinx.ext.autodoc"', conf_source)
++        self.assertIn('"sphinx.ext.extlinks"', conf_source)
++        self.assertIn('"sphinx.ext.intersphinx"', conf_source)
++
++
++if __name__ == "__main__":
++    unittest.main()
+

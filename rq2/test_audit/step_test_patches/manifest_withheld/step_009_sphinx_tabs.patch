@@ -1,0 +1,23 @@
+--- a/tests/test_docs_no_sphinx_tabs.py
++++ b/tests/test_docs_no_sphinx_tabs.py
+@@ -0,0 +1,20 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++
++TAB_MARKERS = (".. tabs::", ".. group-tab::", ".. tab::")
++
++
++def test_docs_do_not_use_sphinx_tabs_directives():
++    docs = Path(__file__).resolve().parents[1] / "docs"
++    offenders: list[str] = []
++
++    for path in docs.rglob("*.rst"):
++        text = path.read_text(encoding="utf-8")
++
++        for marker in TAB_MARKERS:
++            if marker in text:
++                offenders.append(f"{path.relative_to(docs)}: {marker}")
++
++    assert offenders == []

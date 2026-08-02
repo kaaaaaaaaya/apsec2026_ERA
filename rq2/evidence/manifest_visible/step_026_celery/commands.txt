@@ -1,0 +1,12 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_example_celery_requirements.py'
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/celery --no-deps
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib
+root = pathlib.Path('examples/celery')
+print('pyproject has celery[redis]?', 'celery[redis]' in root.joinpath('pyproject.toml').read_text())
+print('readme has celery worker command?', '$ celery -A make_celery worker --loglevel INFO' in root.joinpath('README.md').read_text())
+print('__init__ imports Celery?', 'from celery import Celery' in root.joinpath('src/task_app/__init__.py').read_text())
+print('tasks imports shared_task?', 'from celery import shared_task' in root.joinpath('src/task_app/tasks.py').read_text())
+print('views imports AsyncResult?', 'from celery.result import AsyncResult' in root.joinpath('src/task_app/views.py').read_text())
+PY
+$ cd flask && grep -n 'celery\[redis\]\|from celery\|celery -A' examples/celery/pyproject.toml examples/celery/README.md examples/celery/src/task_app/__init__.py examples/celery/src/task_app/tasks.py examples/celery/src/task_app/views.py || true

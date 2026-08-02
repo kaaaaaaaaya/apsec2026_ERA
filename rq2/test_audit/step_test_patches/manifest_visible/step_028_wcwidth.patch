@@ -1,0 +1,10 @@
+--- ../logs/run_001/step_028_wcwidth/originals/test_example_celery_requirements.py.orig	2026-05-10 04:18:14
++++ tests/test_example_celery_requirements.py	2026-05-10 04:18:33
+@@ -15,6 +15,7 @@
+         self.assertNotIn("click-repl==", requirements)
+         self.assertNotIn("prompt-toolkit==", requirements)
+         self.assertNotIn("six==", requirements)
++        self.assertNotIn("wcwidth==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
+     def test_celery_example_still_has_direct_celery_usage(self) -> None:

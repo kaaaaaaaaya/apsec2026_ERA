@@ -1,0 +1,24 @@
+python3 - <<'PY'
+from pathlib import Path
+import re
+files = [
+    'flask/src/flask/app.py',
+    'flask/src/flask/helpers.py',
+    'flask/src/flask/testing.py',
+    'flask/src/flask/wrappers.py',
+    'flask/src/flask/sansio/app.py',
+    'flask/tests/test_basic.py',
+]
+patterns = {
+    'werkzeug_imports': r'(?:from werkzeug|import werkzeug)',
+    'routing_refs': r'werkzeug\.routing|\bRule\b|\bMap\b|\bBuildError\b|\bRequestRedirect\b',
+    'exceptions_refs': r'werkzeug\.exceptions|\bHTTPException\b|\bBadRequest\b|\bNotFound\b|\bInternalServerError\b',
+    'test_client_refs': r'werkzeug\.test|\bClient\b|\bEnvironBuilder\b',
+}
+for path_str in files:
+    text = Path(path_str).read_text()
+    print(path_str)
+    print('  lines:', len(text.splitlines()))
+    for name, pat in patterns.items():
+        print(f'  {name}:', len(re.findall(pat, text)))
+PY

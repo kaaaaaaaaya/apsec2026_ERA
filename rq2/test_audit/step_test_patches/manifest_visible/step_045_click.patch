@@ -1,0 +1,69 @@
+--- ../logs/run_001/step_045_click/originals/test_click_dependency.py.orig	2026-05-10 05:47:11
++++ tests/test_click_dependency.py	2026-05-10 05:49:44
+@@ -1,29 +1,57 @@
+ from __future__ import annotations
+ 
++import importlib
+ import pathlib
++import sys
+ import tomllib
+ import unittest
+ 
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
+ 
+ 
+ class ClickDependencyTestCase(unittest.TestCase):
+-    def test_click_remains_a_direct_root_dependency(self) -> None:
++    def test_click_is_vendored_locally_instead_of_declared(self) -> None:
+         pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
+-        self.assertIn("click>=8.1.3", pyproject["project"]["dependencies"])
++        self.assertNotIn("click>=8.1.3", pyproject["project"]["dependencies"])
+ 
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("click==8.1.3", workflow)
++        self.assertNotIn("https://github.com/pallets/click/archive/refs/heads/main.tar.gz", workflow)
++
++        click_init = ROOT.joinpath("src", "click", "__init__.py")
++        click_testing = ROOT.joinpath("src", "click", "testing.py")
++        click_core = ROOT.joinpath("src", "click", "core.py")
++        click_license = ROOT.joinpath("src", "click", "LICENSE.txt")
++        self.assertTrue(click_init.exists())
++        self.assertTrue(click_testing.exists())
++        self.assertTrue(click_core.exists())
++        self.assertTrue(click_license.exists())
++
++    def test_flask_runtime_and_tests_resolve_local_click_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "click",
++            "click.core",
++            "click.testing",
++        ]:
++            sys.modules.pop(name, None)
++
++        click = importlib.import_module("click")
++        click_testing = importlib.import_module("click.testing")
++        self.assertEqual(pathlib.Path(click.__file__), ROOT / "src" / "click" / "__init__.py")
++        self.assertEqual(
++            pathlib.Path(click_testing.__file__),
++            ROOT / "src" / "click" / "testing.py",
++        )
++
+         cli_source = ROOT.joinpath("src", "flask", "cli.py").read_text()
+         self.assertIn("import click", cli_source)
+         self.assertIn("from click.core import ParameterSource", cli_source)
+         self.assertIn("class NoAppException(click.UsageError):", cli_source)
+-        self.assertIn("class AppGroup(click.Group):", cli_source)
+-        self.assertIn("class CertParamType(click.ParamType):", cli_source)
+-        self.assertIn("@click.command(\"run\"", cli_source)
+-        self.assertIn("@click.command(\"shell\"", cli_source)
+-        self.assertIn("@click.command(\"routes\"", cli_source)
+ 
+-    def test_click_remains_a_direct_runtime_and_example_dependency(self) -> None:
+         app_source = ROOT.joinpath("src", "flask", "app.py").read_text()
+         self.assertIn("import click", app_source)
+         self.assertIn("click.secho(", app_source)
+

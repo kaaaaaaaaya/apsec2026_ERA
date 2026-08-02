@@ -1,0 +1,8 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y ruff
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print('ruff module:', importlib.util.find_spec('ruff'))
+PY
+$ cd flask && grep -n 'name = "ruff"\|"ruff"' pyproject.toml uv.lock || true

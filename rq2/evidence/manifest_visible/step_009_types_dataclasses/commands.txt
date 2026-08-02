@@ -1,0 +1,6 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y types-dataclasses
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip install mypy
+$ cd flask && . .venv/bin/activate && python -m mypy tests/type_check
+$ cd flask && . .venv/bin/activate && python -m pip show types-dataclasses || true
+$ cd flask && grep -n 'types-dataclasses' pyproject.toml uv.lock || true

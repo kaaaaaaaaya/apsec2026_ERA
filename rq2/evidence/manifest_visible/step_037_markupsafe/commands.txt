@@ -1,0 +1,16 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_markupsafe_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import tomllib
+from pathlib import Path
+root = Path('.')
+pyproject = tomllib.loads(root.joinpath('pyproject.toml').read_text())
+print('root project deps has markupsafe>=2.1.1?', 'markupsafe>=2.1.1' in pyproject['project']['dependencies'])
+json_tag_source = root.joinpath('src', 'flask', 'json', 'tag.py').read_text()
+print('json.tag imports Markup?', 'from markupsafe import Markup' in json_tag_source)
+print('json.tag reconstructs Markup?', 'return Markup(value)' in json_tag_source)
+json_provider_source = root.joinpath('src', 'flask', 'json', 'provider.py').read_text()
+print('json.provider documents Markup support?', ':class:`~markupsafe.Markup`' in json_provider_source)
+print('json.provider checks __html__?', 'if hasattr(o, "__html__"):' in json_provider_source)
+print('tests import Markup directly?', all('from markupsafe import Markup' in root.joinpath(*parts).read_text() for parts in [('tests','test_json_tag.py'),('tests','test_templating.py'),('tests','test_basic.py')]))
+PY

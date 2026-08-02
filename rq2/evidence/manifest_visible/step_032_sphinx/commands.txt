@@ -1,0 +1,13 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && sphinx-build -E -W -b dirhtml docs docs/_build/dirhtml
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import tomllib
+from pathlib import Path
+pyproject = tomllib.loads(Path('pyproject.toml').read_text())
+print('docs group has sphinx<9?', 'sphinx<9' in pyproject['dependency-groups']['docs'])
+conf = Path('docs/conf.py').read_text()
+print('conf has sphinx.ext.autodoc?', 'sphinx.ext.autodoc' in conf)
+print('conf has sphinx.ext.extlinks?', 'sphinx.ext.extlinks' in conf)
+print('conf has sphinx.ext.intersphinx?', 'sphinx.ext.intersphinx' in conf)
+print('flask_tabs has SphinxDirective?', 'SphinxDirective' in Path('docs/_ext/flask_tabs.py').read_text())
+PY

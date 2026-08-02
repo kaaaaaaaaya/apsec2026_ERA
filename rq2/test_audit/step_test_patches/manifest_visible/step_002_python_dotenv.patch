@@ -1,0 +1,56 @@
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index 2a34088b..65f58932 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -519,21 +519,6 @@ class TestRoutes:
+         assert "Host" in result.output
+ 
+ 
+-def dotenv_not_available():
+-    try:
+-        import dotenv  # noqa: F401
+-    except ImportError:
+-        return True
+-
+-    return False
+-
+-
+-need_dotenv = pytest.mark.skipif(
+-    dotenv_not_available(), reason="dotenv is not installed"
+-)
+-
+-
+-@need_dotenv
+ def test_load_dotenv(monkeypatch):
+     # can't use monkeypatch.delitem since the keys don't exist yet
+     for item in ("FOO", "BAR", "SPAM", "HAM"):
+@@ -557,7 +542,6 @@ def test_load_dotenv(monkeypatch):
+     assert not load_dotenv("non-existent-file", load_defaults=False)
+ 
+ 
+-@need_dotenv
+ def test_dotenv_path(monkeypatch):
+     for item in ("FOO", "BAR", "EGGS"):
+         monkeypatch._setitem.append((os.environ, item, notset))
+@@ -567,14 +551,17 @@ def test_dotenv_path(monkeypatch):
+     assert "FOO" in os.environ
+ 
+ 
+-def test_dotenv_optional(monkeypatch):
++def test_dotenv_builtin(monkeypatch):
++    for item in ("FOO", "BAR", "EGGS"):
++        monkeypatch._setitem.append((os.environ, item, notset))
++
+     monkeypatch.setitem(sys.modules, "dotenv", None)
+     monkeypatch.chdir(test_path)
+-    load_dotenv()
+-    assert "FOO" not in os.environ
++    assert load_dotenv()
++    assert os.environ["FOO"] == "env"
++    assert os.environ["BAR"] == "bar"
+ 
+ 
+-@need_dotenv
+ def test_disable_dotenv_from_env(monkeypatch, runner):
+     monkeypatch.chdir(test_path)
+     monkeypatch.setitem(os.environ, "FLASK_SKIP_DOTENV", "1")

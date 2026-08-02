@@ -1,0 +1,69 @@
+--- ../logs/run_001/step_049_werkzeug/originals/test_werkzeug_dependency.py.orig	2026-05-10 12:03:40
++++ tests/test_werkzeug_dependency.py	2026-05-10 12:04:25
+@@ -1,19 +1,54 @@
+ from __future__ import annotations
+ 
++import importlib
+ import pathlib
++import sys
+ import tomllib
+ import unittest
+ 
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
+ 
+ 
+ class WerkzeugDependencyTestCase(unittest.TestCase):
+-    def test_werkzeug_remains_a_direct_root_dependency(self) -> None:
++    def test_werkzeug_is_vendored_locally_instead_of_declared(self) -> None:
+         pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
+-        self.assertIn("werkzeug>=3.1.0", pyproject["project"]["dependencies"])
++        self.assertNotIn("werkzeug>=3.1.0", pyproject["project"]["dependencies"])
+ 
+-    def test_werkzeug_remains_a_direct_runtime_dependency(self) -> None:
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("werkzeug==3.1.0", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/werkzeug/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "werkzeug", "__init__.py")
++        package_routing = ROOT.joinpath("src", "werkzeug", "routing", "__init__.py")
++        package_wrappers = ROOT.joinpath("src", "werkzeug", "wrappers", "__init__.py")
++        package_license = ROOT.joinpath("src", "werkzeug", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_routing.exists())
++        self.assertTrue(package_wrappers.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_and_tests_resolve_local_werkzeug_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "werkzeug",
++            "werkzeug.routing",
++            "werkzeug.wrappers",
++            "werkzeug.test",
++        ]:
++            sys.modules.pop(name, None)
++
++        werkzeug = importlib.import_module("werkzeug")
++        self.assertEqual(
++            pathlib.Path(werkzeug.__file__),
++            ROOT / "src" / "werkzeug" / "__init__.py",
++        )
++
+         wrappers_source = ROOT.joinpath("src", "flask", "wrappers.py").read_text()
+         self.assertIn("from werkzeug.wrappers import Request as RequestBase", wrappers_source)
+         self.assertIn("from werkzeug.wrappers import Response as ResponseBase", wrappers_source)
+@@ -36,7 +71,6 @@
+         self.assertIn("from werkzeug.test import Client", testing_source)
+         self.assertIn("from werkzeug.wrappers import Request as BaseRequest", testing_source)
+ 
+-    def test_werkzeug_remains_a_direct_test_dependency(self) -> None:
+         basic_tests = ROOT.joinpath("tests", "test_basic.py").read_text()
+         self.assertIn("import werkzeug.serving", basic_tests)
+         self.assertIn("from werkzeug.exceptions import BadRequest", basic_tests)
+

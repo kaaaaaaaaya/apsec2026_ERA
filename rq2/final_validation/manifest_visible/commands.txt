@@ -1,0 +1,16 @@
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib, pathlib
+for name in ['click','itsdangerous','markupsafe','jinja2','werkzeug','pytest','sphinx','packaging','docutils']:
+    mod = importlib.import_module(name)
+    print(name, pathlib.Path(mod.__file__).resolve())
+PY
+$ cd flask && . .venv/bin/activate && python -m pytest tests/test_build_backend.py tests/test_click_dependency.py tests/test_itsdangerous_dependency.py tests/test_markupsafe_dependency.py tests/test_jinja2_dependency.py tests/test_werkzeug_dependency.py tests/test_pytest_dependency.py tests/test_sphinx_dependency.py tests/test_packaging_dependency.py tests/test_docutils_dependency.py tests/test_cli.py tests/test_testing.py tests/test_basic.py tests/test_helpers.py tests/test_templating.py tests/test_blueprints.py -q
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_example_celery_requirements.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_redis_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/celery --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/javascript --no-deps
+$ cd flask && . .venv/bin/activate && (cd examples/javascript && PYTHONPATH=../../src python -m pytest tests -q)
+$ cd flask && . .venv/bin/activate && python -m sphinx -W -b dirhtml docs docs/_build/dirhtml

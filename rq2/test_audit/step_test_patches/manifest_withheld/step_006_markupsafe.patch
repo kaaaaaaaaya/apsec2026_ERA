@@ -1,0 +1,22 @@
+--- a/tests/test_markupsafe_local.py
++++ b/tests/test_markupsafe_local.py
+@@ -0,0 +1,19 @@
++from __future__ import annotations
++
++from markupsafe import Markup
++from markupsafe import escape
++from markupsafe import soft_str
++
++
++def test_escape_basic():
++    assert escape('<em>"x"</em>') == Markup("&lt;em&gt;&#34;x&#34;&lt;/em&gt;")
++
++
++def test_markup_format_escapes_arguments():
++    value = Markup("<strong>{}</strong>").format("<tag>")
++    assert value == Markup("<strong>&lt;tag&gt;</strong>")
++
++
++def test_soft_str_preserves_markup():
++    value = Markup("<b>safe</b>")
++    assert soft_str(value) is value

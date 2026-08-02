@@ -1,0 +1,27 @@
+--- a/tests/test_uv_configs.py
++++ b/tests/test_uv_configs.py
+@@ -0,0 +1,24 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++
++ROOT = Path(__file__).resolve().parents[1]
++FILES = [
++    ROOT / ".github" / "workflows" / "pre-commit.yaml",
++    ROOT / ".github" / "workflows" / "tests.yaml",
++    ROOT / ".github" / "workflows" / "publish.yaml",
++    ROOT / ".readthedocs.yaml",
++]
++
++
++def test_repo_config_no_uv_tooling_references():
++    for path in FILES:
++        text = path.read_text(encoding="utf-8")
++
++        assert "setup-uv" not in text, path
++        assert " uv " not in f" {text} ", path
++        assert "asdf plugin add uv" not in text, path
++        assert "asdf install uv" not in text, path
++        assert "uv build" not in text, path
++        assert "uv run" not in text, path

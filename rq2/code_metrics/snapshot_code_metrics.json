@@ -1,0 +1,838 @@
+{
+  "META_FIRSTFINISH": {
+    "label": "META_FIRSTFINISH",
+    "repo": "<EXPERIMENT_ROOT>/approach2/analysis/result/META_DATA/FirstFinish/flask/flask",
+    "files": {
+      "all": {
+        "unchanged": 206,
+        "modified": 23,
+        "deleted": 2,
+        "added": 30
+      },
+      "python": {
+        "added": 19,
+        "modified": 7,
+        "unchanged": 76
+      },
+      "by_section": {
+        "src": {
+          "unchanged": 23,
+          "modified": 3
+        },
+        "tests": {
+          "unchanged": 58,
+          "modified": 3,
+          "added": 13
+        },
+        "docs": {
+          "unchanged": 74,
+          "added": 13,
+          "modified": 8
+        },
+        "examples": {
+          "unchanged": 38,
+          "added": 3,
+          "modified": 4
+        },
+        "other": {
+          "unchanged": 13,
+          "modified": 5,
+          "deleted": 2,
+          "added": 1
+        }
+      }
+    },
+    "python_loc": {
+      "all": {
+        "lines_added": 1393,
+        "lines_deleted": 87,
+        "nonblank_added": 1031,
+        "nonblank_deleted": 74,
+        "code_added": 1031,
+        "code_deleted": 72
+      },
+      "by_section": {
+        "src": {
+          "lines_added": 191,
+          "lines_deleted": 51,
+          "nonblank_added": 137,
+          "nonblank_deleted": 46,
+          "code_added": 137,
+          "code_deleted": 44
+        },
+        "tests": {
+          "lines_added": 717,
+          "lines_deleted": 25,
+          "nonblank_added": 542,
+          "nonblank_deleted": 17,
+          "code_added": 542,
+          "code_deleted": 17
+        },
+        "docs": {
+          "lines_added": 110,
+          "lines_deleted": 11,
+          "nonblank_added": 78,
+          "nonblank_deleted": 11,
+          "code_added": 78,
+          "code_deleted": 11
+        },
+        "examples": {
+          "lines_added": 63,
+          "lines_deleted": 0,
+          "nonblank_added": 51,
+          "nonblank_deleted": 0,
+          "code_added": 51,
+          "code_deleted": 0
+        },
+        "other": {
+          "lines_added": 312,
+          "lines_deleted": 0,
+          "nonblank_added": 223,
+          "nonblank_deleted": 0,
+          "code_added": 223,
+          "code_deleted": 0
+        }
+      }
+    },
+    "functions": {
+      "all": {
+        "top_level_added": 46,
+        "top_level_deleted": 2,
+        "top_level_changed": 7,
+        "methods_added": 51,
+        "methods_deleted": 0,
+        "methods_changed": 2,
+        "sample_top_level_added": [
+          "build_backend.py::_build_wheel_file",
+          "build_backend.py::_dist_info_files",
+          "build_backend.py::_dist_info_name",
+          "build_backend.py::_distribution_name",
+          "build_backend.py::_editable_files",
+          "build_backend.py::_entry_points_text",
+          "build_backend.py::_format_requirement_for_extra",
+          "build_backend.py::_hash_bytes",
+          "build_backend.py::_iter_sdist_paths",
+          "build_backend.py::_metadata_directory",
+          "build_backend.py::_metadata_text",
+          "build_backend.py::_module_files",
+          "build_backend.py::_module_name",
+          "build_backend.py::_module_path",
+          "build_backend.py::_read_pyproject"
+        ],
+        "sample_top_level_deleted": [
+          "tests/test_cli.py::dotenv_not_available",
+          "tests/test_cli.py::test_dotenv_optional"
+        ],
+        "sample_top_level_changed": [
+          "docs/conf.py::github_link",
+          "src/flask/cli.py::_env_file_callback",
+          "src/flask/cli.py::load_dotenv",
+          "tests/test_cli.py::test_disable_dotenv_from_env",
+          "tests/test_cli.py::test_dotenv_path",
+          "tests/test_cli.py::test_load_dotenv",
+          "tests/test_cli.py::test_run_cert_adhoc"
+        ],
+        "sample_methods_added": [
+          "docs/_ext/flask_tabs.py::TabsDirective/run",
+          "docs/_ext/flask_tabs.py::_BaseTabDirective/run",
+          "src/flask/app.py::Flask/async_to_sync/wrapper",
+          "src/flask/app.py::Flask/async_to_sync/wrapper/runner",
+          "src/flask/signals.py::Namespace/__init__",
+          "src/flask/signals.py::Namespace/signal",
+          "src/flask/signals.py::Signal/__init__",
+          "src/flask/signals.py::Signal/_iter_receivers",
+          "src/flask/signals.py::Signal/connect",
+          "src/flask/signals.py::Signal/connect_via",
+          "src/flask/signals.py::Signal/connect_via/decorator",
+          "src/flask/signals.py::Signal/connected_to",
+          "src/flask/signals.py::Signal/disconnect",
+          "src/flask/signals.py::Signal/send",
+          "tests/test_click_dependency.py::ClickDependencyTestCase/test_click_remains_a_direct_root_dependency"
+        ],
+        "sample_methods_deleted": [],
+        "sample_methods_changed": [
+          "src/flask/app.py::Flask/async_to_sync",
+          "src/flask/app.py::Flask/run"
+        ]
+      },
+      "by_section": {
+        "src": {
+          "top_level_added": 2,
+          "top_level_deleted": 0,
+          "top_level_changed": 2,
+          "methods_added": 12,
+          "methods_deleted": 0,
+          "methods_changed": 2
+        },
+        "tests": {
+          "top_level_added": 13,
+          "top_level_deleted": 2,
+          "top_level_changed": 4,
+          "methods_added": 37,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "docs": {
+          "top_level_added": 4,
+          "top_level_deleted": 0,
+          "top_level_changed": 1,
+          "methods_added": 2,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "examples": {
+          "top_level_added": 0,
+          "top_level_deleted": 0,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "other": {
+          "top_level_added": 27,
+          "top_level_deleted": 0,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        }
+      }
+    },
+    "src_top_level_packages": [
+      "flask"
+    ]
+  },
+  "META_FINISH": {
+    "label": "META_FINISH",
+    "repo": "<EXPERIMENT_ROOT>/approach2/analysis/result/META_DATA/Finish/flask/flask",
+    "files": {
+      "all": {
+        "unchanged": 195,
+        "modified": 34,
+        "deleted": 2,
+        "added": 996
+      },
+      "python": {
+        "added": 565,
+        "modified": 11,
+        "unchanged": 72
+      },
+      "by_section": {
+        "src": {
+          "added": 962,
+          "unchanged": 23,
+          "modified": 3
+        },
+        "tests": {
+          "unchanged": 58,
+          "modified": 3,
+          "added": 16
+        },
+        "docs": {
+          "modified": 11,
+          "added": 13,
+          "unchanged": 71
+        },
+        "examples": {
+          "modified": 11,
+          "added": 4,
+          "unchanged": 31
+        },
+        "other": {
+          "unchanged": 12,
+          "modified": 6,
+          "deleted": 2,
+          "added": 1
+        }
+      }
+    },
+    "python_loc": {
+      "all": {
+        "lines_added": 224464,
+        "lines_deleted": 130,
+        "nonblank_added": 187703,
+        "nonblank_deleted": 114,
+        "code_added": 174898,
+        "code_deleted": 112
+      },
+      "by_section": {
+        "src": {
+          "lines_added": 222658,
+          "lines_deleted": 51,
+          "nonblank_added": 186308,
+          "nonblank_deleted": 46,
+          "code_added": 173503,
+          "code_deleted": 44
+        },
+        "tests": {
+          "lines_added": 1169,
+          "lines_deleted": 25,
+          "nonblank_added": 921,
+          "nonblank_deleted": 17,
+          "code_added": 921,
+          "code_deleted": 17
+        },
+        "docs": {
+          "lines_added": 110,
+          "lines_deleted": 11,
+          "nonblank_added": 78,
+          "nonblank_deleted": 11,
+          "code_added": 78,
+          "code_deleted": 11
+        },
+        "examples": {
+          "lines_added": 215,
+          "lines_deleted": 43,
+          "nonblank_added": 173,
+          "nonblank_deleted": 40,
+          "code_added": 173,
+          "code_deleted": 40
+        },
+        "other": {
+          "lines_added": 312,
+          "lines_deleted": 0,
+          "nonblank_added": 223,
+          "nonblank_deleted": 0,
+          "code_added": 223,
+          "code_deleted": 0
+        }
+      }
+    },
+    "functions": {
+      "all": {
+        "top_level_added": 2187,
+        "top_level_deleted": 3,
+        "top_level_changed": 15,
+        "methods_added": 9657,
+        "methods_deleted": 1,
+        "methods_changed": 2,
+        "sample_top_level_added": [
+          "build_backend.py::_build_wheel_file",
+          "build_backend.py::_dist_info_files",
+          "build_backend.py::_dist_info_name",
+          "build_backend.py::_distribution_name",
+          "build_backend.py::_editable_files",
+          "build_backend.py::_entry_points_text",
+          "build_backend.py::_format_requirement_for_extra",
+          "build_backend.py::_hash_bytes",
+          "build_backend.py::_iter_sdist_paths",
+          "build_backend.py::_metadata_directory",
+          "build_backend.py::_metadata_text",
+          "build_backend.py::_module_files",
+          "build_backend.py::_module_name",
+          "build_backend.py::_module_path",
+          "build_backend.py::_read_pyproject"
+        ],
+        "sample_top_level_deleted": [
+          "examples/celery/src/task_app/__init__.py::celery_init_app",
+          "tests/test_cli.py::dotenv_not_available",
+          "tests/test_cli.py::test_dotenv_optional"
+        ],
+        "sample_top_level_changed": [
+          "docs/conf.py::github_link",
+          "examples/celery/src/task_app/__init__.py::create_app",
+          "examples/celery/src/task_app/tasks.py::add",
+          "examples/celery/src/task_app/tasks.py::block",
+          "examples/celery/src/task_app/tasks.py::process",
+          "examples/celery/src/task_app/views.py::add",
+          "examples/celery/src/task_app/views.py::block",
+          "examples/celery/src/task_app/views.py::process",
+          "examples/celery/src/task_app/views.py::result",
+          "src/flask/cli.py::_env_file_callback",
+          "src/flask/cli.py::load_dotenv",
+          "tests/test_cli.py::test_disable_dotenv_from_env",
+          "tests/test_cli.py::test_dotenv_path",
+          "tests/test_cli.py::test_load_dotenv",
+          "tests/test_cli.py::test_run_cert_adhoc"
+        ],
+        "sample_methods_added": [
+          "docs/_ext/flask_tabs.py::TabsDirective/run",
+          "docs/_ext/flask_tabs.py::_BaseTabDirective/run",
+          "examples/celery/src/task_app/task_queue.py::AsyncResult/__init__",
+          "examples/celery/src/task_app/task_queue.py::AsyncResult/get",
+          "examples/celery/src/task_app/task_queue.py::AsyncResult/ready",
+          "examples/celery/src/task_app/task_queue.py::AsyncResult/result",
+          "examples/celery/src/task_app/task_queue.py::AsyncResult/successful",
+          "examples/celery/src/task_app/task_queue.py::LocalTaskQueue/__init__",
+          "examples/celery/src/task_app/task_queue.py::LocalTaskQueue/_run",
+          "examples/celery/src/task_app/task_queue.py::LocalTaskQueue/result",
+          "examples/celery/src/task_app/task_queue.py::LocalTaskQueue/shutdown",
+          "examples/celery/src/task_app/task_queue.py::LocalTaskQueue/submit",
+          "examples/celery/src/task_app/task_queue.py::TaskContext/__init__",
+          "examples/celery/src/task_app/task_queue.py::TaskContext/update_state",
+          "src/_pytest/_argcomplete.py::FastFilesCompleter/__call__"
+        ],
+        "sample_methods_deleted": [
+          "examples/celery/src/task_app/__init__.py::celery_init_app/FlaskTask/__call__"
+        ],
+        "sample_methods_changed": [
+          "src/flask/app.py::Flask/async_to_sync",
+          "src/flask/app.py::Flask/run"
+        ]
+      },
+      "by_section": {
+        "src": {
+          "top_level_added": 2142,
+          "top_level_deleted": 0,
+          "top_level_changed": 2,
+          "methods_added": 9601,
+          "methods_deleted": 0,
+          "methods_changed": 2
+        },
+        "tests": {
+          "top_level_added": 13,
+          "top_level_deleted": 2,
+          "top_level_changed": 4,
+          "methods_added": 42,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "docs": {
+          "top_level_added": 4,
+          "top_level_deleted": 0,
+          "top_level_changed": 1,
+          "methods_added": 2,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "examples": {
+          "top_level_added": 1,
+          "top_level_deleted": 1,
+          "top_level_changed": 8,
+          "methods_added": 12,
+          "methods_deleted": 1,
+          "methods_changed": 0
+        },
+        "other": {
+          "top_level_added": 27,
+          "top_level_deleted": 0,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        }
+      }
+    },
+    "src_top_level_packages": [
+      "_pytest",
+      "click",
+      "docutils",
+      "flask",
+      "iniconfig",
+      "itsdangerous",
+      "jinja2",
+      "markupsafe",
+      "packaging",
+      "pluggy",
+      "py.py",
+      "pytest",
+      "roman.py",
+      "sphinx",
+      "werkzeug"
+    ]
+  },
+  "NO_FIRSTFINISH": {
+    "label": "NO_FIRSTFINISH",
+    "repo": "<EXPERIMENT_ROOT>/approach2/analysis/result/NO_METADATA/FirstFinish/flask/flask",
+    "files": {
+      "all": {
+        "unchanged": 193,
+        "modified": 32,
+        "deleted": 6,
+        "added": 14
+      },
+      "python": {
+        "modified": 8,
+        "unchanged": 75,
+        "added": 14
+      },
+      "by_section": {
+        "src": {
+          "unchanged": 21,
+          "modified": 5,
+          "added": 1
+        },
+        "tests": {
+          "unchanged": 59,
+          "modified": 2,
+          "added": 11
+        },
+        "docs": {
+          "modified": 19,
+          "unchanged": 63
+        },
+        "examples": {
+          "unchanged": 38,
+          "deleted": 4
+        },
+        "other": {
+          "unchanged": 12,
+          "modified": 6,
+          "deleted": 2,
+          "added": 2
+        }
+      }
+    },
+    "python_loc": {
+      "all": {
+        "lines_added": 958,
+        "lines_deleted": 156,
+        "nonblank_added": 665,
+        "nonblank_deleted": 133,
+        "code_added": 664,
+        "code_deleted": 129
+      },
+      "by_section": {
+        "src": {
+          "lines_added": 514,
+          "lines_deleted": 58,
+          "nonblank_added": 363,
+          "nonblank_deleted": 52,
+          "code_added": 362,
+          "code_deleted": 48
+        },
+        "tests": {
+          "lines_added": 295,
+          "lines_deleted": 24,
+          "nonblank_added": 198,
+          "nonblank_deleted": 16,
+          "code_added": 198,
+          "code_deleted": 16
+        },
+        "docs": {
+          "lines_added": 27,
+          "lines_deleted": 74,
+          "nonblank_added": 19,
+          "nonblank_deleted": 65,
+          "code_added": 19,
+          "code_deleted": 65
+        },
+        "examples": {},
+        "other": {
+          "lines_added": 122,
+          "lines_deleted": 0,
+          "nonblank_added": 85,
+          "nonblank_deleted": 0,
+          "code_added": 85,
+          "code_deleted": 0
+        }
+      }
+    },
+    "functions": {
+      "all": {
+        "top_level_added": 42,
+        "top_level_deleted": 4,
+        "top_level_changed": 5,
+        "methods_added": 65,
+        "methods_deleted": 0,
+        "methods_changed": 3,
+        "sample_top_level_added": [
+          "docs/conf.py::_get_project_version",
+          "docs/conf.py::_project_link",
+          "src/flask/cli.py::_dotenv_value",
+          "src/flask/cli.py::_dotenv_values",
+          "src/flask/cli.py::_find_dotenv",
+          "src/markupsafe/__init__.py::escape",
+          "src/markupsafe/__init__.py::soft_str",
+          "tests/test_cli.py::test_dotenv_without_python_dotenv",
+          "tests/test_cli.py::test_env_file_option_without_python_dotenv",
+          "tests/test_docs_conf.py::load_docs_conf",
+          "tests/test_docs_conf.py::test_project_links",
+          "tests/test_docs_conf.py::test_project_version_fallback",
+          "tests/test_docs_conf.py::test_project_version_fallback/fail",
+          "tests/test_docs_no_gh_role.py::test_docs_do_not_use_custom_gh_role",
+          "tests/test_docs_no_sphinx_tabs.py::test_docs_do_not_use_sphinx_tabs_directives"
+        ],
+        "sample_top_level_deleted": [
+          "docs/conf.py::github_link",
+          "docs/conf.py::setup",
+          "tests/test_cli.py::dotenv_not_available",
+          "tests/test_cli.py::test_dotenv_optional"
+        ],
+        "sample_top_level_changed": [
+          "src/flask/cli.py::_env_file_callback",
+          "src/flask/cli.py::load_dotenv",
+          "tests/test_cli.py::test_disable_dotenv_from_env",
+          "tests/test_cli.py::test_dotenv_path",
+          "tests/test_cli.py::test_load_dotenv"
+        ],
+        "sample_methods_added": [
+          "src/flask/app.py::Flask/async_to_sync/wrapper",
+          "src/flask/app.py::Flask/async_to_sync/wrapper/run",
+          "src/flask/app.py::Flask/async_to_sync/wrapper/runner",
+          "src/flask/sessions.py::URLSafeTimedSerializer/__init__",
+          "src/flask/sessions.py::URLSafeTimedSerializer/_b64_decode",
+          "src/flask/sessions.py::URLSafeTimedSerializer/_b64_encode",
+          "src/flask/sessions.py::URLSafeTimedSerializer/_derive_key",
+          "src/flask/sessions.py::URLSafeTimedSerializer/_get_signature",
+          "src/flask/sessions.py::URLSafeTimedSerializer/dumps",
+          "src/flask/sessions.py::URLSafeTimedSerializer/loads",
+          "src/flask/signals.py::Namespace/__init__",
+          "src/flask/signals.py::Namespace/signal",
+          "src/flask/signals.py::Signal/__init__",
+          "src/flask/signals.py::Signal/connect",
+          "src/flask/signals.py::Signal/connect_via"
+        ],
+        "sample_methods_deleted": [],
+        "sample_methods_changed": [
+          "src/flask/app.py::Flask/async_to_sync",
+          "src/flask/app.py::Flask/run",
+          "src/flask/sessions.py::SecureCookieSessionInterface/get_signing_serializer"
+        ]
+      },
+      "by_section": {
+        "src": {
+          "top_level_added": 5,
+          "top_level_deleted": 0,
+          "top_level_changed": 2,
+          "methods_added": 65,
+          "methods_deleted": 0,
+          "methods_changed": 3
+        },
+        "tests": {
+          "top_level_added": 26,
+          "top_level_deleted": 2,
+          "top_level_changed": 3,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "docs": {
+          "top_level_added": 2,
+          "top_level_deleted": 2,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "examples": {
+          "top_level_added": 0,
+          "top_level_deleted": 0,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "other": {
+          "top_level_added": 9,
+          "top_level_deleted": 0,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        }
+      }
+    },
+    "src_top_level_packages": [
+      "flask",
+      "markupsafe"
+    ]
+  },
+  "NO_FINISH": {
+    "label": "NO_FINISH",
+    "repo": "<EXPERIMENT_ROOT>/approach2/analysis/result/NO_METADATA/Finish/flask/flask",
+    "files": {
+      "all": {
+        "unchanged": 193,
+        "modified": 32,
+        "deleted": 6,
+        "added": 577
+      },
+      "python": {
+        "modified": 8,
+        "unchanged": 75,
+        "added": 557
+      },
+      "by_section": {
+        "src": {
+          "added": 560,
+          "unchanged": 21,
+          "modified": 5
+        },
+        "tests": {
+          "unchanged": 59,
+          "modified": 2,
+          "added": 15
+        },
+        "docs": {
+          "modified": 19,
+          "unchanged": 63
+        },
+        "examples": {
+          "unchanged": 38,
+          "deleted": 4
+        },
+        "other": {
+          "unchanged": 12,
+          "modified": 6,
+          "deleted": 2,
+          "added": 2
+        }
+      }
+    },
+    "python_loc": {
+      "all": {
+        "lines_added": 222682,
+        "lines_deleted": 156,
+        "nonblank_added": 195453,
+        "nonblank_deleted": 133,
+        "code_added": 184810,
+        "code_deleted": 129
+      },
+      "by_section": {
+        "src": {
+          "lines_added": 222156,
+          "lines_deleted": 58,
+          "nonblank_added": 195104,
+          "nonblank_deleted": 52,
+          "code_added": 184461,
+          "code_deleted": 48
+        },
+        "tests": {
+          "lines_added": 377,
+          "lines_deleted": 24,
+          "nonblank_added": 245,
+          "nonblank_deleted": 16,
+          "code_added": 245,
+          "code_deleted": 16
+        },
+        "docs": {
+          "lines_added": 27,
+          "lines_deleted": 74,
+          "nonblank_added": 19,
+          "nonblank_deleted": 65,
+          "code_added": 19,
+          "code_deleted": 65
+        },
+        "examples": {},
+        "other": {
+          "lines_added": 122,
+          "lines_deleted": 0,
+          "nonblank_added": 85,
+          "nonblank_deleted": 0,
+          "code_added": 85,
+          "code_deleted": 0
+        }
+      }
+    },
+    "functions": {
+      "all": {
+        "top_level_added": 1425,
+        "top_level_deleted": 4,
+        "top_level_changed": 5,
+        "methods_added": 4324,
+        "methods_deleted": 0,
+        "methods_changed": 3,
+        "sample_top_level_added": [
+          "docs/conf.py::_get_project_version",
+          "docs/conf.py::_project_link",
+          "src/_pytest/_argcomplete.py::try_argcomplete",
+          "src/_pytest/_code/code.py::_byte_offset_to_character_offset",
+          "src/_pytest/_code/code.py::filter_excinfo_traceback",
+          "src/_pytest/_code/code.py::filter_traceback",
+          "src/_pytest/_code/code.py::getfslineno",
+          "src/_pytest/_code/code.py::stringify_exception",
+          "src/_pytest/_code/source.py::deindent",
+          "src/_pytest/_code/source.py::findsource",
+          "src/_pytest/_code/source.py::get_statement_startend2",
+          "src/_pytest/_code/source.py::getrawcode",
+          "src/_pytest/_code/source.py::getstatementrange_ast",
+          "src/_pytest/_io/pprint.py::_recursion",
+          "src/_pytest/_io/pprint.py::_safe_tuple"
+        ],
+        "sample_top_level_deleted": [
+          "docs/conf.py::github_link",
+          "docs/conf.py::setup",
+          "tests/test_cli.py::dotenv_not_available",
+          "tests/test_cli.py::test_dotenv_optional"
+        ],
+        "sample_top_level_changed": [
+          "src/flask/cli.py::_env_file_callback",
+          "src/flask/cli.py::load_dotenv",
+          "tests/test_cli.py::test_disable_dotenv_from_env",
+          "tests/test_cli.py::test_dotenv_path",
+          "tests/test_cli.py::test_load_dotenv"
+        ],
+        "sample_methods_added": [
+          "src/_pytest/_argcomplete.py::FastFilesCompleter/__call__",
+          "src/_pytest/_argcomplete.py::FastFilesCompleter/__init__",
+          "src/_pytest/_code/code.py::Code/__eq__",
+          "src/_pytest/_code/code.py::Code/__init__",
+          "src/_pytest/_code/code.py::Code/firstlineno",
+          "src/_pytest/_code/code.py::Code/from_function",
+          "src/_pytest/_code/code.py::Code/fullsource",
+          "src/_pytest/_code/code.py::Code/getargs",
+          "src/_pytest/_code/code.py::Code/name",
+          "src/_pytest/_code/code.py::Code/path",
+          "src/_pytest/_code/code.py::Code/source",
+          "src/_pytest/_code/code.py::ExceptionChainRepr/__init__",
+          "src/_pytest/_code/code.py::ExceptionChainRepr/toterminal",
+          "src/_pytest/_code/code.py::ExceptionInfo/__init__",
+          "src/_pytest/_code/code.py::ExceptionInfo/__repr__"
+        ],
+        "sample_methods_deleted": [],
+        "sample_methods_changed": [
+          "src/flask/app.py::Flask/async_to_sync",
+          "src/flask/app.py::Flask/run",
+          "src/flask/sessions.py::SecureCookieSessionInterface/get_signing_serializer"
+        ]
+      },
+      "by_section": {
+        "src": {
+          "top_level_added": 1378,
+          "top_level_deleted": 0,
+          "top_level_changed": 2,
+          "methods_added": 4324,
+          "methods_deleted": 0,
+          "methods_changed": 3
+        },
+        "tests": {
+          "top_level_added": 36,
+          "top_level_deleted": 2,
+          "top_level_changed": 3,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "docs": {
+          "top_level_added": 2,
+          "top_level_deleted": 2,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "examples": {
+          "top_level_added": 0,
+          "top_level_deleted": 0,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        },
+        "other": {
+          "top_level_added": 9,
+          "top_level_deleted": 0,
+          "top_level_changed": 0,
+          "methods_added": 0,
+          "methods_deleted": 0,
+          "methods_changed": 0
+        }
+      }
+    },
+    "src_top_level_packages": [
+      "_pytest",
+      "click",
+      "flask",
+      "iniconfig",
+      "jinja2",
+      "markupsafe",
+      "packaging",
+      "pluggy",
+      "py.py",
+      "pygments",
+      "pytest",
+      "werkzeug"
+    ]
+  }
+}

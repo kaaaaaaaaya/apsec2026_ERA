@@ -1,0 +1,154 @@
+--- ../logs/run_001/step_044_celery/originals/test_example_celery_requirements.py.orig	2026-05-10 05:34:23
++++ tests/test_example_celery_requirements.py	2026-05-10 05:35:58
+@@ -1,42 +1,99 @@
+ from __future__ import annotations
+ 
++import importlib
+ import pathlib
++import sys
++import time
+ import unittest
+ 
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
++EXAMPLE_SRC = ROOT / "examples" / "celery" / "src"
+ 
+ 
+-class CeleryExampleRequirementsTestCase(unittest.TestCase):
+-    def test_celery_transitive_cli_dependencies_not_pinned_directly(self) -> None:
++class LocalBackgroundTaskExampleTestCase(unittest.TestCase):
++    def _load_app(self):
++        sys.path.insert(0, str(EXAMPLE_SRC))
++        self.addCleanup(sys.path.remove, str(EXAMPLE_SRC))
++        sys.modules.pop("task_app", None)
++        sys.modules.pop("task_app.task_queue", None)
++        sys.modules.pop("task_app.tasks", None)
++        sys.modules.pop("task_app.views", None)
++        importlib.invalidate_caches()
++        module = importlib.import_module("task_app")
++        app = module.create_app()
++        self.addCleanup(app.extensions["task_queue"].shutdown)
++        return app
++
++    def _wait_for_ready(self, client, result_id: str) -> dict[str, object]:
++        for _ in range(200):
++            data = client.get(f"/tasks/result/{result_id}").get_json()
++
++            if data["ready"]:
++                return data
++
++            time.sleep(0.01)
++
++        self.fail(f"task {result_id} did not finish in time")
++
++    def test_worker_stack_dependencies_removed_from_example(self) -> None:
++        pyproject = ROOT.joinpath("examples", "celery", "pyproject.toml").read_text()
+         requirements = ROOT.joinpath("examples", "celery", "requirements.txt").read_text()
++        readme = ROOT.joinpath("examples", "celery", "README.md").read_text()
++        app_init = ROOT.joinpath("examples", "celery", "src", "task_app", "__init__.py").read_text()
++        tasks = ROOT.joinpath("examples", "celery", "src", "task_app", "tasks.py").read_text()
++        views = ROOT.joinpath("examples", "celery", "src", "task_app", "views.py").read_text()
++        queue_impl = ROOT.joinpath("examples", "celery", "src", "task_app", "task_queue.py").read_text()
++
++        self.assertIn('dependencies = ["flask"]', pyproject)
++        self.assertNotIn("celery[redis]==", requirements)
++        self.assertNotIn("redis==", requirements)
++        self.assertNotIn("kombu==", requirements)
++        self.assertNotIn("amqp==", requirements)
++        self.assertNotIn("vine==", requirements)
++        self.assertNotIn("billiard==", requirements)
++        self.assertNotIn("async-timeout==", requirements)
+         self.assertNotIn("click-didyoumean==", requirements)
+         self.assertNotIn("click-plugins==", requirements)
+         self.assertNotIn("click-repl==", requirements)
+         self.assertNotIn("prompt-toolkit==", requirements)
++        self.assertNotIn("pytz==", requirements)
+         self.assertNotIn("six==", requirements)
+         self.assertNotIn("wcwidth==", requirements)
+-        self.assertNotIn("pytz==", requirements)
+-        self.assertNotIn("async-timeout==", requirements)
+-        self.assertNotIn("kombu==", requirements)
+-        self.assertNotIn("amqp==", requirements)
+-        self.assertNotIn("vine==", requirements)
+-        self.assertNotIn("billiard==", requirements)
+-        self.assertIn("celery[redis]==5.2.7", requirements)
++        self.assertNotIn("$ celery -A make_celery worker --loglevel INFO", readme)
++        self.assertIn("background work from Flask using a small in-process", readme)
++        self.assertNotIn("from celery", app_init)
++        self.assertNotIn("from celery", tasks)
++        self.assertNotIn("from celery", views)
++        self.assertIn("LocalTaskQueue", app_init)
++        self.assertIn("ThreadPoolExecutor", queue_impl)
+ 
+-    def test_celery_example_still_has_direct_celery_usage(self) -> None:
+-        pyproject = ROOT.joinpath("examples", "celery", "pyproject.toml").read_text()
+-        readme = ROOT.joinpath("examples", "celery", "README.md").read_text()
+-        app_init = ROOT.joinpath("examples", "celery", "src", "task_app", "__init__.py").read_text()
+-        tasks = ROOT.joinpath("examples", "celery", "src", "task_app", "tasks.py").read_text()
+-        views = ROOT.joinpath("examples", "celery", "src", "task_app", "views.py").read_text()
++    def test_local_task_queue_example_processes_background_jobs(self) -> None:
++        app = self._load_app()
++        app.config.update(
++            TESTING=True,
++            BACKGROUND_TASK_BLOCK_SECONDS=0.02,
++            BACKGROUND_TASK_PROCESS_DELAY_SECONDS=0.01,
++        )
++        client = app.test_client()
+ 
+-        self.assertIn('dependencies = ["flask", "celery[redis]"]', pyproject)
+-        self.assertIn('$ celery -A make_celery worker --loglevel INFO', readme)
+-        self.assertIn('from celery import Celery', app_init)
+-        self.assertIn('from celery import shared_task', tasks)
+-        self.assertIn('from celery.result import AsyncResult', views)
++        add_result_id = client.post("/tasks/add", data={"a": 4, "b": 2}).get_json()["result_id"]
++        add_data = self._wait_for_ready(client, add_result_id)
++        self.assertTrue(add_data["successful"])
++        self.assertEqual(add_data["value"], 6)
+ 
++        process_result_id = client.post("/tasks/process", data={"total": 2}).get_json()["result_id"]
++        first_poll = client.get(f"/tasks/result/{process_result_id}").get_json()
++        self.assertIn("current", first_poll["value"])
++        done_data = self._wait_for_ready(client, process_result_id)
++        self.assertTrue(done_data["successful"])
++        self.assertEqual(done_data["value"], {"current": 2, "total": 2})
+ 
++        block_result_id = client.post("/tasks/block").get_json()["result_id"]
++        block_data = self._wait_for_ready(client, block_result_id)
++        self.assertTrue(block_data["successful"])
++        self.assertIsNone(block_data["value"])
++
++
+ if __name__ == "__main__":
+     unittest.main()
+
+--- ../logs/run_001/step_044_celery/originals/test_redis_dependency.py.orig	2026-05-10 05:34:23
++++ tests/test_redis_dependency.py	2026-05-10 05:35:58
+@@ -8,7 +8,7 @@
+ 
+ 
+ class RedisDependencyTestCase(unittest.TestCase):
+-    def test_redis_remains_a_direct_first_party_example_dependency(self) -> None:
++    def test_redis_usage_removed_from_example_and_docs(self) -> None:
+         celery_example_pyproject = ROOT.joinpath(
+             "examples", "celery", "pyproject.toml"
+         ).read_text()
+@@ -21,12 +21,13 @@
+         ).read_text()
+         celery_docs = ROOT.joinpath("docs", "patterns", "celery.rst").read_text()
+ 
+-        self.assertIn('dependencies = ["flask", "celery[redis]"]', celery_example_pyproject)
+-        self.assertIn("celery[redis]==5.2.7", celery_example_requirements)
+-        self.assertIn("redis==4.5.4", celery_example_requirements)
+-        self.assertIn("redis://localhost", celery_example_app)
+-        self.assertIn("redis://localhost", celery_docs)
+-        self.assertIn("pip install -r requirements.txt && pip install -e .", celery_example_readme)
++        self.assertIn('dependencies = ["flask"]', celery_example_pyproject)
++        self.assertNotIn("celery[redis]==", celery_example_requirements)
++        self.assertNotIn("redis==", celery_example_requirements)
++        self.assertNotIn("redis://localhost", celery_example_app)
++        self.assertNotIn("redis://localhost", celery_docs)
++        self.assertNotIn("pip install celery", celery_docs)
++        self.assertNotIn("worker --loglevel INFO", celery_example_readme)
+ 
+ 
+ if __name__ == "__main__":

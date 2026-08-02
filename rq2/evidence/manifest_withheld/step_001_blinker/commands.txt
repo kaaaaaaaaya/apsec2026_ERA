@@ -1,0 +1,3 @@
+cd flask && PYTHONPATH=/tmp/flask_deps:src:examples/javascript python3 -m pytest tests/test_signals.py tests/test_appctx.py tests/test_testing.py examples/javascript/tests/test_js_example.py -q
+python3 -m pip install --target /tmp/flask_deps_noblinker click jinja2 itsdangerous markupsafe werkzeug pytest
+cd flask && PYTHONPATH=/tmp/flask_deps_noblinker:src:examples/javascript python3 -m pytest tests/test_signals.py tests/test_appctx.py tests/test_testing.py examples/javascript/tests/test_js_example.py -q

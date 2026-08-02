@@ -1,0 +1,22 @@
+--- a/tests/test_werkzeug_local.py
++++ b/tests/test_werkzeug_local.py
+@@ -0,0 +1,19 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++import werkzeug
++from werkzeug.routing import Map
++from werkzeug.routing import Rule
++
++
++def test_local_werkzeug_package_is_used():
++    module_path = Path(werkzeug.__file__).resolve()
++
++    assert module_path.parts[-3:] == ("src", "werkzeug", "__init__.py")
++
++
++def test_local_werkzeug_routing_basic_match():
++    adapter = Map([Rule("/", endpoint="index")]).bind("example.test")
++
++    assert adapter.match("/") == ("index", {})

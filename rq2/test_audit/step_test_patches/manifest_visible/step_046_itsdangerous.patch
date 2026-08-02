@@ -1,0 +1,73 @@
+--- ../logs/run_001/step_046_itsdangerous/originals/test_itsdangerous_dependency.py.orig	2026-05-10 06:01:23
++++ tests/test_itsdangerous_dependency.py	2026-05-10 06:02:09
+@@ -1,19 +1,49 @@
+ from __future__ import annotations
+ 
++import importlib
+ import pathlib
++import sys
+ import tomllib
+ import unittest
+ 
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
+ 
+ 
+ class ItsdangerousDependencyTestCase(unittest.TestCase):
+-    def test_itsdangerous_remains_a_direct_root_dependency(self) -> None:
++    def test_itsdangerous_is_vendored_locally_instead_of_declared(self) -> None:
+         pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
+-        self.assertIn("itsdangerous>=2.2.0", pyproject["project"]["dependencies"])
++        self.assertNotIn("itsdangerous>=2.2.0", pyproject["project"]["dependencies"])
+ 
+-    def test_itsdangerous_remains_a_direct_session_dependency(self) -> None:
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("itsdangerous==2.2.0", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/itsdangerous/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "itsdangerous", "__init__.py")
++        package_timed = ROOT.joinpath("src", "itsdangerous", "timed.py")
++        package_url_safe = ROOT.joinpath("src", "itsdangerous", "url_safe.py")
++        package_license = ROOT.joinpath("src", "itsdangerous", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_timed.exists())
++        self.assertTrue(package_url_safe.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_resolves_local_itsdangerous_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in ["itsdangerous", "itsdangerous.timed", "itsdangerous.url_safe"]:
++            sys.modules.pop(name, None)
++
++        itsdangerous = importlib.import_module("itsdangerous")
++        self.assertEqual(
++            pathlib.Path(itsdangerous.__file__),
++            ROOT / "src" / "itsdangerous" / "__init__.py",
++        )
++
+         sessions_source = ROOT.joinpath("src", "flask", "sessions.py").read_text()
+         self.assertIn("from itsdangerous import BadSignature", sessions_source)
+         self.assertIn(
+@@ -26,12 +56,14 @@
+         self.assertIn("return URLSafeTimedSerializer(", sessions_source)
+         self.assertIn("except BadSignature:", sessions_source)
+ 
+-    def test_itsdangerous_support_is_part_of_runtime_and_docs(self) -> None:
+         json_tag_source = ROOT.joinpath("src", "flask", "json", "tag.py").read_text()
+         self.assertIn(":class:`itsdangerous.Serializer`.", json_tag_source)
+ 
+         docs_conf = ROOT.joinpath("docs", "conf.py").read_text()
+-        self.assertIn('"itsdangerous": ("https://itsdangerous.palletsprojects.com/", None)', docs_conf)
++        self.assertIn(
++            '"itsdangerous": ("https://itsdangerous.palletsprojects.com/", None)',
++            docs_conf,
++        )
+ 
+ 
+ if __name__ == "__main__":
+

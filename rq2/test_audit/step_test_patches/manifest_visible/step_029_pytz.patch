@@ -1,0 +1,10 @@
+--- ../logs/run_001/step_029_pytz/originals/test_example_celery_requirements.py.orig	2026-05-10 04:22:30
++++ tests/test_example_celery_requirements.py	2026-05-10 04:22:54
+@@ -16,6 +16,7 @@
+         self.assertNotIn("prompt-toolkit==", requirements)
+         self.assertNotIn("six==", requirements)
+         self.assertNotIn("wcwidth==", requirements)
++        self.assertNotIn("pytz==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
+     def test_celery_example_still_has_direct_celery_usage(self) -> None:

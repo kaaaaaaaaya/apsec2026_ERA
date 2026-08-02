@@ -1,0 +1,4 @@
+REPAIRED_FAILURE
+Initial final-validation run failed at `tests/test_markupsafe_local.py::test_escape_basic` because the local markupsafe implementation escaped double quotes as `&quot;` instead of `&#34;`.
+Repair applied: updated `src/markupsafe/__init__.py` to normalize quote escaping to `&#34;`.
+Re-validation result: passed (`529 passed, 2 skipped`).

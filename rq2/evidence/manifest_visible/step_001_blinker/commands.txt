@@ -1,0 +1,10 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y blinker
+$ cd flask && . .venv/bin/activate && PYTHONPATH=examples/javascript pytest tests/test_signals.py tests/test_appctx.py tests/test_testing.py examples/javascript/tests/test_js_example.py -q
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && PYTHONPATH=examples/javascript pytest tests/test_signals.py tests/test_appctx.py tests/test_testing.py examples/javascript/tests/test_js_example.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print(importlib.util.find_spec('blinker'))
+PY
+$ cd flask && git diff -- src/flask/signals.py pyproject.toml uv.lock docs/installation.rst docs/signals.rst CHANGES.rst tests/test_signals.py examples/celery/requirements.txt > ../logs/run_001/step_001_blinker/diff.patch
+$ cd flask && git diff --stat -- src/flask/signals.py pyproject.toml uv.lock docs/installation.rst docs/signals.rst CHANGES.rst tests/test_signals.py examples/celery/requirements.txt

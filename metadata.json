@@ -1,0 +1,27 @@
+{
+  "dataset_title": "Compact replication dataset for agentic dependency management on Flask",
+  "dataset_version": "2.0",
+  "repository": "pallets/flask",
+  "repository_commit": "2ac89889f4cc330eabd50f295dcef02828522c69",
+  "model_identifier": "gpt-5.4",
+  "research_questions": {
+    "RQ1": "Reported dependency candidates and observable exploration under manifest-visible and manifest-withheld conditions",
+    "RQ2": "Resolution classes, closure attribution, repair patterns, and validation issues for incrementally processed dependency targets"
+  },
+  "runs": {
+    "RQ1_manifest_visible": 1,
+    "RQ1_manifest_withheld": 1,
+    "RQ2_manifest_visible": 1,
+    "RQ2_manifest_withheld": 1
+  },
+  "analysis_unit_rq2": "condition-target tracker entry",
+  "limitations": [
+    "one repository",
+    "one model",
+    "one run per condition",
+    "single-coder post-hoc RQ2 classification",
+    "no immutable original-suite rerun",
+    "no clean-environment dependency-absence audit",
+    "incomplete harness and environment metadata"
+  ]
+}

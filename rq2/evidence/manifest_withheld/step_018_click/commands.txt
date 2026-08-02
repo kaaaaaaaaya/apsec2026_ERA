@@ -1,0 +1,11 @@
+python3 - <<'PY'
+from pathlib import Path
+import re
+cli = Path('flask/src/flask/cli.py').read_text()
+testing = Path('flask/src/flask/testing.py').read_text()
+test_cli = Path('flask/tests/test_cli.py').read_text()
+print('src/flask/cli.py click refs:', len(re.findall(r'click\.', cli)))
+print('src/flask/testing.py click refs:', len(re.findall(r'click\.|CliRunner|Result', testing)))
+print('tests/test_cli.py click refs:', len(re.findall(r'click\.|CliRunner|@click', test_cli)))
+print('tests/test_cli.py lines:', len(test_cli.splitlines()))
+PY

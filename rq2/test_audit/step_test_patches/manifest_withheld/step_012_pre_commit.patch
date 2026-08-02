@@ -1,0 +1,55 @@
+--- a/tests/test_repo_checks.py
++++ b/tests/test_repo_checks.py
+@@ -0,0 +1,34 @@
++from __future__ import annotations
++
++from tools.repo_checks import has_debug_statements
++from tools.repo_checks import has_merge_conflict_markers
++from tools.repo_checks import has_missing_eof_newline
++from tools.repo_checks import has_trailing_whitespace
++from tools.repo_checks import has_utf8_bom
++
++
++def test_detect_utf8_bom():
++    assert has_utf8_bom(b"\xef\xbb\xbftext") is True
++    assert has_utf8_bom(b"text") is False
++
++
++def test_detect_trailing_whitespace():
++    assert has_trailing_whitespace("line \n") is True
++    assert has_trailing_whitespace("line\n") is False
++
++
++def test_detect_missing_eof_newline():
++    assert has_missing_eof_newline(b"line") is True
++    assert has_missing_eof_newline(b"line\n") is False
++
++
++def test_detect_merge_conflict_markers():
++    text = "<<<<<<< HEAD\nvalue\n=======\nother\n>>>>>>> branch\n"
++    assert has_merge_conflict_markers(text) is True
++    assert has_merge_conflict_markers("clean") is False
++
++
++def test_detect_debug_statements():
++    assert has_debug_statements("breakpoint()\n") is True
++    assert has_debug_statements("pdb.set_trace()\n") is True
++    assert has_debug_statements("print('ok')\n") is False
+--- a/tests/test_precommit_config.py
++++ b/tests/test_precommit_config.py
+@@ -7,11 +7,13 @@
+ WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "pre-commit.yaml"
+ 
+ 
+-def test_precommit_config_no_codespell_repo():
++def test_precommit_config_is_retired_note():
+     text = PRE_COMMIT_CONFIG.read_text(encoding="utf-8")
+ 
++    assert "pre-commit package" in text
++    assert "repo:" not in text
++    assert "- id:" not in text
+     assert "https://github.com/codespell-project/codespell" not in text
+-    assert "- id: codespell" not in text
+ 
+ 
+ def test_workflow_no_precommit_command():

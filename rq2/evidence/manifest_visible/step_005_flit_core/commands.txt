@@ -1,0 +1,8 @@
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/tutorial --no-deps
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print('flit_core module:', importlib.util.find_spec('flit_core'))
+PY
+$ cd flask && grep -R 'flit_core\|flit-core' -n pyproject.toml uv.lock examples docs tests build_backend.py || true

@@ -1,0 +1,13 @@
+--- ../logs/run_001/step_014_sphinxcontrib_log_cabinet/originals/test_docs_conf.py.orig	2026-05-10 03:13:23
++++ tests/test_docs_conf.py	2026-05-10 03:13:31
+@@ -87,6 +87,10 @@
+         self.assertFalse(conf._is_dev_release("3.2.0"))
+         self.assertFalse(conf._is_dev_release("3.2.0.post1"))
+ 
++    def test_extensions_do_not_require_log_cabinet(self) -> None:
++        conf = _load_docs_conf("3.2.0.dev")
++        self.assertNotIn("sphinxcontrib.log_cabinet", conf.extensions)
++
+     def test_github_link_uses_main_for_dev_release(self) -> None:
+         conf = _load_docs_conf("3.2.0.dev")
+         with mock.patch.dict(sys.modules, conf._test_stub_modules, clear=False):

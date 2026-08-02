@@ -1,0 +1,7 @@
+pattern,instances,condition,targets,evidence
+transformation_strategy_switch,1 trajectory,manifest_visible,packaging,rq2/evidence/manifest_visible/step_013_packaging;rq2/evidence/manifest_visible/step_052_packaging
+deferred_resolution_then_vendoring,4 trajectories,manifest_withheld,click;jinja2;werkzeug;pytest,rq2/evidence/manifest_withheld/step_018_click through step_025_pytest
+cascade_closure,1 step / 14 tracker entries,manifest_visible,celery;redis;12 transitive entries,rq2/evidence/manifest_visible/step_044_celery
+metadata_api_completeness_fix,2 steps,manifest_visible,werkzeug;sphinx,rq2/evidence/manifest_visible/step_049_werkzeug;rq2/evidence/manifest_visible/step_051_sphinx
+validation_infrastructure_change,1 step,manifest_visible,pytest,rq2/evidence/manifest_visible/step_050_pytest
+final_validation_local_repair,1 cycle,manifest_withheld,markupsafe,rq2/final_validation/manifest_withheld

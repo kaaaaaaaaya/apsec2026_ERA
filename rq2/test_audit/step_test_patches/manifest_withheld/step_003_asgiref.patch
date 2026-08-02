@@ -1,0 +1,7 @@
+--- a/tests/test_async.py
++++ b/tests/test_async.py
+@@ -1,4 +1,2 @@
+ from flask.views import MethodView
+ from flask.views import View
+-
+-pytest.importorskip("asgiref")

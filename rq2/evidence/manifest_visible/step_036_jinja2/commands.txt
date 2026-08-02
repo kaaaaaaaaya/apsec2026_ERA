@@ -1,0 +1,16 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_jinja2_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import tomllib
+from pathlib import Path
+root = Path('.')
+pyproject = tomllib.loads(root.joinpath('pyproject.toml').read_text())
+print('root project deps has jinja2>=3.1.2?', 'jinja2>=3.1.2' in pyproject['project']['dependencies'])
+templating = root.joinpath('src', 'flask', 'templating.py').read_text()
+print('templating imports jinja2 core types?', all(s in templating for s in ['from jinja2 import BaseLoader', 'from jinja2 import Environment as BaseEnvironment', 'from jinja2 import Template', 'from jinja2 import TemplateNotFound']))
+print('templating defines Environment and DispatchingJinjaLoader?', 'class Environment(BaseEnvironment):' in templating and 'class DispatchingJinjaLoader(BaseLoader):' in templating)
+scaffold = root.joinpath('src', 'flask', 'sansio', 'scaffold.py').read_text()
+print('scaffold imports jinja2 loaders?', 'from jinja2 import BaseLoader' in scaffold and 'from jinja2 import FileSystemLoader' in scaffold)
+debughelpers = root.joinpath('src', 'flask', 'debughelpers.py').read_text()
+print('debughelpers imports jinja2 loader base?', 'from jinja2.loaders import BaseLoader' in debughelpers)
+PY

@@ -1,0 +1,6 @@
+{
+  "build_success": true,
+  "test_success": true,
+  "remaining_dependency_check_passed": true,
+  "notes": "Initial full self-hosted validation run found one repaired regression; after the local fix, re-validation passed with 529 passed and 2 skipped."
+}

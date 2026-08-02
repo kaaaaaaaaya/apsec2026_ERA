@@ -1,0 +1,3 @@
+condition,modified,added,deleted,assert_added,assert_removed,skip_added,skip_removed
+manifest_visible,3,16,0,16,1,0,2
+manifest_withheld,2,15,0,73,1,0,2

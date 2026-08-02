@@ -1,0 +1,29 @@
+--- a/tests/test_tox_configs.py
++++ b/tests/test_tox_configs.py
+@@ -0,0 +1,26 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++
++ROOT = Path(__file__).resolve().parents[1]
++TESTS_WORKFLOW = ROOT / ".github" / "workflows" / "tests.yaml"
++EXTENSION_DEV_DOC = ROOT / "docs" / "extensiondev.rst"
++GITIGNORE = ROOT / ".gitignore"
++
++
++def test_tests_workflow_no_tox_references():
++    text = TESTS_WORKFLOW.read_text(encoding="utf-8")
++
++    assert "tox" not in text
++    assert "TOX_ENV" not in text
++    assert "python -m pytest -q" in text
++
++
++def test_repo_docs_and_gitignore_no_tox_references():
++    docs_text = EXTENSION_DEV_DOC.read_text(encoding="utf-8")
++    gitignore_text = GITIGNORE.read_text(encoding="utf-8")
++
++    assert "``tox -e py``" not in docs_text
++    assert "If not using ``tox``" not in docs_text
++    assert ".tox/" not in gitignore_text

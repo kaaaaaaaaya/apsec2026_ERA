@@ -1,0 +1,23 @@
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y werkzeug
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import werkzeug
+print(werkzeug.__file__)
+import flask.testing
+print(flask.testing.__file__)
+import importlib.metadata
+print(importlib.metadata.version('werkzeug'))
+PY
+$ cd flask && . .venv/bin/activate && pytest tests/test_werkzeug_dependency.py tests/test_basic.py tests/test_helpers.py tests/test_testing.py -q
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_example_celery_requirements.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib
+for path in [
+    pathlib.Path('pyproject.toml'),
+    pathlib.Path('uv.lock'),
+    pathlib.Path('.github/workflows/tests.yaml'),
+    pathlib.Path('examples/celery/requirements.txt'),
+]:
+    text = path.read_text()
+    print(path, 'contains werkzeug dependency metadata?', any(token in text for token in ['werkzeug>=3.1.0', 'werkzeug==3.1.0', 'https://github.com/pallets/werkzeug']))
+PY

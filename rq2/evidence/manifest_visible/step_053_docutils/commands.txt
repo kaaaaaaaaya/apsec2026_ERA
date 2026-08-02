@@ -1,0 +1,13 @@
+$ cp -R flask/.venv/lib/python3.14/site-packages/docutils flask/src/
+$ cp -R flask/.venv/lib/python3.14/site-packages/docutils-0.22.4.dist-info flask/src/
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y docutils
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.metadata, docutils, pathlib
+print(docutils.__file__)
+print(importlib.metadata.version('docutils'))
+print(pathlib.Path(docutils.__file__).resolve())
+PY
+$ cd flask && . .venv/bin/activate && python -m pytest tests/test_docutils_dependency.py tests/test_packaging_dependency.py tests/test_sphinx_dependency.py tests/test_cli.py -q
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && python -m sphinx -W -b dirhtml docs docs/_build/dirhtml

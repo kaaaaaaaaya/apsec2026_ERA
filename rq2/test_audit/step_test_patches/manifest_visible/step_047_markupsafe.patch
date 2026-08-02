@@ -1,0 +1,62 @@
+--- ../logs/run_001/step_047_markupsafe/originals/test_markupsafe_dependency.py.orig	2026-05-10 11:53:57
++++ tests/test_markupsafe_dependency.py	2026-05-10 11:54:38
+@@ -1,19 +1,47 @@
+ from __future__ import annotations
+ 
++import importlib
+ import pathlib
++import sys
+ import tomllib
+ import unittest
+ 
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
+ 
+ 
+ class MarkupSafeDependencyTestCase(unittest.TestCase):
+-    def test_markupsafe_remains_a_direct_root_dependency(self) -> None:
++    def test_markupsafe_is_vendored_locally_instead_of_declared(self) -> None:
+         pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
+-        self.assertIn("markupsafe>=2.1.1", pyproject["project"]["dependencies"])
++        self.assertNotIn("markupsafe>=2.1.1", pyproject["project"]["dependencies"])
+ 
+-    def test_markupsafe_remains_a_direct_runtime_dependency(self) -> None:
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("markupsafe==2.1.1", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/markupsafe/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "markupsafe", "__init__.py")
++        package_native = ROOT.joinpath("src", "markupsafe", "_native.py")
++        package_license = ROOT.joinpath("src", "markupsafe", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_native.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_and_templates_resolve_local_markupsafe(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in ["markupsafe"]:
++            sys.modules.pop(name, None)
++
++        markupsafe = importlib.import_module("markupsafe")
++        self.assertEqual(
++            pathlib.Path(markupsafe.__file__),
++            ROOT / "src" / "markupsafe" / "__init__.py",
++        )
++
+         json_tag_source = ROOT.joinpath("src", "flask", "json", "tag.py").read_text()
+         self.assertIn("from markupsafe import Markup", json_tag_source)
+         self.assertIn(
+@@ -28,7 +56,6 @@
+         self.assertIn(":class:`~markupsafe.Markup`", json_provider_source)
+         self.assertIn('if hasattr(o, "__html__"):', json_provider_source)
+ 
+-    def test_markupsafe_remains_a_direct_test_dependency(self) -> None:
+         json_tag_tests = ROOT.joinpath("tests", "test_json_tag.py").read_text()
+         self.assertIn("from markupsafe import Markup", json_tag_tests)
+ 
+

@@ -1,0 +1,10 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y asgiref
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && pytest tests/test_async.py tests/test_helpers.py tests/test_signals.py -q
+$ cd flask && grep -n 'Requires-Dist: asgiref' .venv/lib/python3.14/site-packages/flask-3.2.0.dev0.dist-info/METADATA || true
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print('asgiref module:', importlib.util.find_spec('asgiref'))
+PY
+$ cd flask && git diff -- src/flask/app.py tests/test_async.py tests/test_signals.py pyproject.toml uv.lock docs/async-await.rst docs/deploying/asgi.rst > ../logs/run_001/step_004_asgiref/diff.patch
+$ cd flask && git diff --stat -- src/flask/app.py tests/test_async.py tests/test_signals.py pyproject.toml uv.lock docs/async-await.rst docs/deploying/asgi.rst

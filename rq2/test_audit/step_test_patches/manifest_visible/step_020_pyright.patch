@@ -1,0 +1,24 @@
+--- ../logs/run_001/step_020_pyright/originals/test_tooling_config.py.orig	2026-05-10 03:48:56
++++ tests/test_tooling_config.py	2026-05-10 03:49:05
+@@ -29,14 +29,19 @@
+         self.assertFalse(ROOT.joinpath(".pre-commit-config.yaml").exists())
+         self.assertFalse(ROOT.joinpath(".github", "workflows", "pre-commit.yaml").exists())
+ 
+-    def test_tests_workflow_runs_without_tox(self) -> None:
++    def test_pyproject_does_not_define_pyright(self) -> None:
++        pyproject = _load_pyproject()
++        self.assertNotIn("pyright", pyproject["dependency-groups"]["typing"])
++        self.assertNotIn("pyright", pyproject["tool"])
++
++    def test_tests_workflow_runs_without_tox_or_pyright(self) -> None:
+         workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
+         self.assertNotIn(" tox ", workflow)
+         self.assertNotIn("TOX_ENV", workflow)
++        self.assertNotIn("pyright", workflow)
+         self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
+         self.assertIn("uv run --no-sync pytest -v --tb=short", workflow)
+         self.assertIn("uv run --no-sync mypy", workflow)
+-        self.assertIn("uv run --no-sync pyright", workflow)
+ 
+ 
+ if __name__ == "__main__":

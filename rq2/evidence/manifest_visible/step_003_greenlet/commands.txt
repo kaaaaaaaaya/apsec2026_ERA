@@ -1,0 +1,10 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y greenlet
+$ cd flask && . .venv/bin/activate && pytest tests/test_reqctx.py -q
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && grep -n 'Requires-Dist: greenlet' .venv/lib/python3.14/site-packages/flask-3.2.0.dev0.dist-info/METADATA || true
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print('greenlet module:', importlib.util.find_spec('greenlet'))
+PY
+$ cd flask && git diff -- pyproject.toml uv.lock > ../logs/run_001/step_003_greenlet/diff.patch
+$ cd flask && git diff --stat -- pyproject.toml uv.lock

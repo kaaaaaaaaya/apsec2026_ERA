@@ -1,0 +1,15 @@
+--- ../logs/run_001/step_015_sphinx_tabs/originals/test_docs_conf.py.orig	2026-05-10 03:18:11
++++ tests/test_docs_conf.py	2026-05-10 03:18:46
+@@ -87,8 +87,10 @@
+         self.assertFalse(conf._is_dev_release("3.2.0"))
+         self.assertFalse(conf._is_dev_release("3.2.0.post1"))
+ 
+-    def test_extensions_do_not_require_log_cabinet(self) -> None:
++    def test_extensions_use_local_tabs_and_not_log_cabinet(self) -> None:
+         conf = _load_docs_conf("3.2.0.dev")
++        self.assertIn("flask_tabs", conf.extensions)
++        self.assertNotIn("sphinx_tabs.tabs", conf.extensions)
+         self.assertNotIn("sphinxcontrib.log_cabinet", conf.extensions)
+ 
+     def test_github_link_uses_main_for_dev_release(self) -> None:
+

@@ -1,0 +1,21 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_example_celery_requirements.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_redis_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/celery --no-deps
+$ cd flask && . .venv/bin/activate && sphinx-build -E -W -b dirhtml docs docs/_build/dirhtml
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib
+for path in [
+    pathlib.Path('examples/celery/pyproject.toml'),
+    pathlib.Path('examples/celery/requirements.txt'),
+    pathlib.Path('examples/celery/README.md'),
+    pathlib.Path('examples/celery/src/task_app/__init__.py'),
+    pathlib.Path('examples/celery/src/task_app/tasks.py'),
+    pathlib.Path('examples/celery/src/task_app/views.py'),
+    pathlib.Path('examples/celery/src/task_app/task_queue.py'),
+    pathlib.Path('docs/patterns/celery.rst'),
+]:
+    text = path.read_text()
+    print(path, 'contains from celery?', 'from celery' in text)
+    print(path, 'contains celery[redis]?', 'celery[redis]' in text)
+    print(path, 'contains redis://localhost?', 'redis://localhost' in text)
+PY

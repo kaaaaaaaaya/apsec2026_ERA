@@ -1,0 +1,2 @@
+rm -rf flask/src/click && cp -R /tmp/flask_deps_nomarkupsafe/click flask/src/ && find flask/src/click -name '__pycache__' -type d -prune -exec rm -rf {} +
+cd flask && PYTHONPATH=src:/tmp/flask_deps_nomarkupsafe python3 -m pytest tests/test_click_local.py tests/test_testing.py -k 'cli' tests/test_cli.py -q

@@ -1,0 +1,12 @@
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tox_config.py'
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import pathlib, tomllib
+path = pathlib.Path('pyproject.toml')
+with path.open('rb') as f:
+    data = tomllib.load(f)
+print('dev deps', data['dependency-groups']['dev'])
+print('env_run_base keys', sorted(data['tool']['tox']['env_run_base'].keys()))
+PY
+$ cd flask && grep -n 'tox-uv\|uv-venv-lock-runner\|constrain_package_deps\|use_frozen_constraints' pyproject.toml uv.lock || true

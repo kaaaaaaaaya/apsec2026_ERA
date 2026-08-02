@@ -1,0 +1,10 @@
+{
+  "root_editable_install": true,
+  "root_targeted_pytest_suite": true,
+  "tooling_tests": true,
+  "docs_tests": true,
+  "example_installs": true,
+  "example_javascript_tests": true,
+  "full_docs_build": true,
+  "notes": "All executed final-validation commands passed on the fully de-deped repository state."
+}

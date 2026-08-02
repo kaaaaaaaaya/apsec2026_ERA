@@ -1,0 +1,14 @@
+--- ../logs/run_001/step_023_click_plugins/originals/test_example_celery_requirements.py.orig	2026-05-10 03:59:39
++++ tests/test_example_celery_requirements.py	2026-05-10 03:59:53
+@@ -8,9 +8,10 @@
+ 
+ 
+ class CeleryExampleRequirementsTestCase(unittest.TestCase):
+-    def test_click_didyoumean_not_pinned_directly(self) -> None:
++    def test_click_helper_dependencies_not_pinned_directly(self) -> None:
+         requirements = ROOT.joinpath("examples", "celery", "requirements.txt").read_text()
+         self.assertNotIn("click-didyoumean==", requirements)
++        self.assertNotIn("click-plugins==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
+ 

@@ -1,0 +1,5 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y sphinxcontrib-log-cabinet
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && grep -n 'sphinxcontrib\.log_cabinet\|sphinxcontrib-log-cabinet' docs/conf.py pyproject.toml uv.lock || true

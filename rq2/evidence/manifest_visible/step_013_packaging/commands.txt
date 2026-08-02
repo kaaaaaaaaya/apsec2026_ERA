@@ -1,0 +1,9 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y packaging
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print('packaging module:', importlib.util.find_spec('packaging'))
+PY
+$ cd flask && grep -n 'import packaging\|packaging.version\|name = "packaging"' docs/conf.py uv.lock || true
+$ cd flask && . .venv/bin/activate && python -m pip install packaging  # environment restore

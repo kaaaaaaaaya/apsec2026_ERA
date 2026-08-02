@@ -1,0 +1,10 @@
+--- ../logs/run_001/step_042_vine/originals/test_example_celery_requirements.py.orig	2026-05-10 05:09:55
++++ tests/test_example_celery_requirements.py	2026-05-10 05:10:14
+@@ -20,6 +20,7 @@
+         self.assertNotIn("async-timeout==", requirements)
+         self.assertNotIn("kombu==", requirements)
+         self.assertNotIn("amqp==", requirements)
++        self.assertNotIn("vine==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
+     def test_celery_example_still_has_direct_celery_usage(self) -> None:

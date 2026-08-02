@@ -1,0 +1,77 @@
+--- /dev/null	2026-05-10 12:37:51
++++ tests/test_packaging_dependency.py	2026-05-10 12:37:09
+@@ -0,0 +1,73 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class PackagingDependencyTestCase(unittest.TestCase):
++    def test_packaging_is_vendored_locally_instead_of_locked_externally(self) -> None:
++        uv_lock = ROOT.joinpath("uv.lock").read_text()
++        self.assertNotIn('name = "packaging"', uv_lock)
++        self.assertNotIn('{ name = "packaging" }', uv_lock)
++
++        package_init = ROOT.joinpath("src", "packaging", "__init__.py")
++        package_version = ROOT.joinpath("src", "packaging", "version.py")
++        package_requirements = ROOT.joinpath("src", "packaging", "requirements.py")
++        dist_info = ROOT.joinpath("src", "packaging-26.2.dist-info", "METADATA")
++        license_file = ROOT.joinpath("src", "packaging-26.2.dist-info", "licenses", "LICENSE")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_version.exists())
++        self.assertTrue(package_requirements.exists())
++        self.assertTrue(dist_info.exists())
++        self.assertTrue(license_file.exists())
++
++    def test_pytest_and_sphinx_users_resolve_local_packaging(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "packaging",
++            "packaging.version",
++            "packaging.requirements",
++            "packaging.specifiers",
++        ]:
++            sys.modules.pop(name, None)
++
++        packaging = importlib.import_module("packaging")
++        packaging_version = importlib.import_module("packaging.version")
++        packaging_requirements = importlib.import_module("packaging.requirements")
++        self.assertEqual(
++            pathlib.Path(packaging.__file__),
++            ROOT / "src" / "packaging" / "__init__.py",
++        )
++        self.assertEqual(
++            pathlib.Path(packaging_version.__file__),
++            ROOT / "src" / "packaging" / "version.py",
++        )
++        self.assertEqual(
++            pathlib.Path(packaging_requirements.__file__),
++            ROOT / "src" / "packaging" / "requirements.py",
++        )
++
++        pytest_config = ROOT.joinpath("src", "_pytest", "config", "__init__.py").read_text()
++        self.assertIn("from packaging.version import Version", pytest_config)
++        self.assertIn("from packaging.requirements import Requirement", pytest_config)
++
++        pytest_outcomes = ROOT.joinpath("src", "_pytest", "outcomes.py").read_text()
++        self.assertIn("from packaging.version import Version", pytest_outcomes)
++
++        sphinx_doctest = ROOT.joinpath("src", "sphinx", "ext", "doctest.py").read_text()
++        self.assertIn("from packaging.specifiers import InvalidSpecifier, SpecifierSet", sphinx_doctest)
++        self.assertIn("from packaging.version import Version", sphinx_doctest)
++
++        sphinx_extension = ROOT.joinpath("src", "sphinx", "extension.py").read_text()
++        self.assertIn("from packaging.version import InvalidVersion, Version", sphinx_extension)
++
++
++if __name__ == "__main__":
++    unittest.main()
+

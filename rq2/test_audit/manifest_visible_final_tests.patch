@@ -1,0 +1,1293 @@
+--- a/tests/test_async.py
++++ b/tests/test_async.py
+@@ -7,8 +7,6 @@
+ from flask import request
+ from flask.views import MethodView
+ from flask.views import View
+-
+-pytest.importorskip("asgiref")
+ 
+ 
+ class AppError(Exception):
+--- /dev/null
++++ b/tests/test_build_backend.py
+@@ -0,0 +1,38 @@
++from __future__ import annotations
++
++import pathlib
++import sys
++import zipfile
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(ROOT))
++
++import build_backend
++
++
++def test_build_editable_wheel(monkeypatch, tmp_path):
++    monkeypatch.chdir(ROOT)
++    wheel_name = build_backend.build_editable(str(tmp_path))
++    wheel_path = tmp_path / wheel_name
++
++    assert wheel_path.exists()
++
++    with zipfile.ZipFile(wheel_path) as zf:
++        names = set(zf.namelist())
++        assert "Flask.pth" in names
++        assert any(name.endswith(".dist-info/METADATA") for name in names)
++        metadata_name = next(name for name in names if name.endswith(".dist-info/METADATA"))
++        metadata = zf.read(metadata_name).decode("utf-8")
++        assert "Name: Flask" in metadata
++        assert "Version: 3.2.0.dev" in metadata
++
++
++def test_build_wheel_contains_package(monkeypatch, tmp_path):
++    monkeypatch.chdir(ROOT)
++    wheel_name = build_backend.build_wheel(str(tmp_path))
++    wheel_path = tmp_path / wheel_name
++
++    with zipfile.ZipFile(wheel_path) as zf:
++        names = set(zf.namelist())
++        assert "flask/__init__.py" in names
++        assert any(name.endswith(".dist-info/entry_points.txt") for name in names)
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -519,21 +519,6 @@
+         assert "Host" in result.output
+ 
+ 
+-def dotenv_not_available():
+-    try:
+-        import dotenv  # noqa: F401
+-    except ImportError:
+-        return True
+-
+-    return False
+-
+-
+-need_dotenv = pytest.mark.skipif(
+-    dotenv_not_available(), reason="dotenv is not installed"
+-)
+-
+-
+-@need_dotenv
+ def test_load_dotenv(monkeypatch):
+     # can't use monkeypatch.delitem since the keys don't exist yet
+     for item in ("FOO", "BAR", "SPAM", "HAM"):
+@@ -557,7 +542,6 @@
+     assert not load_dotenv("non-existent-file", load_defaults=False)
+ 
+ 
+-@need_dotenv
+ def test_dotenv_path(monkeypatch):
+     for item in ("FOO", "BAR", "EGGS"):
+         monkeypatch._setitem.append((os.environ, item, notset))
+@@ -567,14 +551,17 @@
+     assert "FOO" in os.environ
+ 
+ 
+-def test_dotenv_optional(monkeypatch):
++def test_dotenv_builtin(monkeypatch):
++    for item in ("FOO", "BAR", "EGGS"):
++        monkeypatch._setitem.append((os.environ, item, notset))
++
+     monkeypatch.setitem(sys.modules, "dotenv", None)
+     monkeypatch.chdir(test_path)
+-    load_dotenv()
+-    assert "FOO" not in os.environ
+-
+-
+-@need_dotenv
++    assert load_dotenv()
++    assert os.environ["FOO"] == "env"
++    assert os.environ["BAR"] == "bar"
++
++
+ def test_disable_dotenv_from_env(monkeypatch, runner):
+     monkeypatch.chdir(test_path)
+     monkeypatch.setitem(os.environ, "FLASK_SKIP_DOTENV", "1")
+@@ -604,7 +591,7 @@
+     monkeypatch.setitem(sys.modules, "cryptography", None)
+ 
+     # cryptography not installed
+-    with pytest.raises(click.BadParameter):
++    with pytest.raises(click.BadParameter, match="requires the cryptography library"):
+         run_command.make_context("run", ["--cert", "adhoc"])
+ 
+     # cryptography installed
+--- /dev/null
++++ b/tests/test_click_dependency.py
+@@ -0,0 +1,73 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class ClickDependencyTestCase(unittest.TestCase):
++    def test_click_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertNotIn("click>=8.1.3", pyproject["project"]["dependencies"])
++
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("click==8.1.3", workflow)
++        self.assertNotIn("https://github.com/pallets/click/archive/refs/heads/main.tar.gz", workflow)
++
++        click_init = ROOT.joinpath("src", "click", "__init__.py")
++        click_testing = ROOT.joinpath("src", "click", "testing.py")
++        click_core = ROOT.joinpath("src", "click", "core.py")
++        click_license = ROOT.joinpath("src", "click", "LICENSE.txt")
++        self.assertTrue(click_init.exists())
++        self.assertTrue(click_testing.exists())
++        self.assertTrue(click_core.exists())
++        self.assertTrue(click_license.exists())
++
++    def test_flask_runtime_and_tests_resolve_local_click_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "click",
++            "click.core",
++            "click.testing",
++        ]:
++            sys.modules.pop(name, None)
++
++        click = importlib.import_module("click")
++        click_testing = importlib.import_module("click.testing")
++        self.assertEqual(pathlib.Path(click.__file__), ROOT / "src" / "click" / "__init__.py")
++        self.assertEqual(
++            pathlib.Path(click_testing.__file__),
++            ROOT / "src" / "click" / "testing.py",
++        )
++
++        cli_source = ROOT.joinpath("src", "flask", "cli.py").read_text()
++        self.assertIn("import click", cli_source)
++        self.assertIn("from click.core import ParameterSource", cli_source)
++        self.assertIn("class NoAppException(click.UsageError):", cli_source)
++
++        app_source = ROOT.joinpath("src", "flask", "app.py").read_text()
++        self.assertIn("import click", app_source)
++        self.assertIn("click.secho(", app_source)
++
++        testing_source = ROOT.joinpath("src", "flask", "testing.py").read_text()
++        self.assertIn("from click.testing import CliRunner", testing_source)
++        self.assertIn("from click.testing import Result", testing_source)
++
++        tutorial_db = ROOT.joinpath("examples", "tutorial", "flaskr", "db.py").read_text()
++        self.assertIn("import click", tutorial_db)
++        self.assertIn("@click.command(\"init-db\")", tutorial_db)
++
++        cli_tests = ROOT.joinpath("tests", "test_cli.py").read_text()
++        self.assertIn("import click", cli_tests)
++        self.assertIn("from click.testing import CliRunner", cli_tests)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_docs_conf.py
+@@ -0,0 +1,222 @@
++from __future__ import annotations
++
++import importlib.util
++import sys
++import tomllib
++import types
++import unittest
++from pathlib import Path
++from unittest import mock
++
++ROOT = Path(__file__).resolve().parents[1]
++CONF_PATH = ROOT / "docs" / "conf.py"
++TABS_PATH = ROOT / "docs" / "_ext" / "flask_tabs.py"
++PYPROJECT_PATH = ROOT / "pyproject.toml"
++
++
++class _StubNode:
++    def __init__(
++        self,
++        rawtext: str = "",
++        text: str = "",
++        refuri: str | None = None,
++        **attributes: object,
++    ) -> None:
++        self.rawtext = rawtext
++        self.text = text
++        self.attributes = dict(attributes)
++        self.children: list[object] = []
++
++        if refuri is not None:
++            self.attributes["refuri"] = refuri
++
++    def __iadd__(self, other: object):
++        self.children.append(other)
++        return self
++
++    def __getitem__(self, key: str) -> object:
++        if key == "text":
++            return self.text
++
++        return self.attributes[key]
++
++
++class _StubSphinxDirective:
++    pass
++
++
++class _StubSphinxDocutils(types.ModuleType):
++    def __init__(self) -> None:
++        super().__init__("sphinx.util.docutils")
++        self.nodes = types.SimpleNamespace(
++            Node=_StubNode,
++            container=lambda *args, **kwargs: _StubNode(*args, **kwargs),
++            paragraph=lambda *args, **kwargs: _StubNode(*args, **kwargs),
++            strong=lambda text="", **kwargs: _StubNode(text=text, **kwargs),
++            reference=lambda rawtext, text, refuri, **options: _StubNode(
++                rawtext=rawtext, text=text, refuri=refuri, **options
++            ),
++        )
++        self.roles = types.SimpleNamespace(set_classes=lambda options: None)
++        self.SphinxDirective = _StubSphinxDirective
++
++
++def _make_sphinx_stub_modules() -> dict[str, types.ModuleType]:
++    sphinx = types.ModuleType("sphinx")
++    sphinx_util = types.ModuleType("sphinx.util")
++    sphinx_docutils = _StubSphinxDocutils()
++    sphinx.util = sphinx_util
++    sphinx_util.docutils = sphinx_docutils
++    return {
++        "sphinx": sphinx,
++        "sphinx.util": sphinx_util,
++        "sphinx.util.docutils": sphinx_docutils,
++    }
++
++
++def _load_docs_conf(release: str):
++    flask_theme_support = types.ModuleType("flask_theme_support")
++    flask_theme_support.get_version = lambda project: (release, release)
++
++    class ProjectLink:
++        def __init__(self, text: str, url: str) -> None:
++            self.text = text
++            self.url = url
++
++    flask_theme_support.ProjectLink = ProjectLink
++    flask_theme_support.setup = lambda app: {
++        "parallel_read_safe": True,
++        "parallel_write_safe": True,
++    }
++
++    spec = importlib.util.spec_from_file_location(
++        f"test_docs_conf_{release.replace('.', '_')}", CONF_PATH
++    )
++    module = importlib.util.module_from_spec(spec)
++
++    stub_modules = {
++        "flask_theme_support": flask_theme_support,
++        **_make_sphinx_stub_modules(),
++    }
++
++    with mock.patch.dict(sys.modules, stub_modules, clear=False):
++        assert spec.loader is not None
++        spec.loader.exec_module(module)
++
++    module._test_stub_modules = stub_modules
++    return module
++
++
++def _load_flask_tabs():
++    spec = importlib.util.spec_from_file_location("test_flask_tabs", TABS_PATH)
++    module = importlib.util.module_from_spec(spec)
++    stub_modules = _make_sphinx_stub_modules()
++
++    with mock.patch.dict(sys.modules, stub_modules, clear=False):
++        assert spec.loader is not None
++        spec.loader.exec_module(module)
++
++    module._test_stub_modules = stub_modules
++    return module
++
++
++def _make_inliner(release: str) -> types.SimpleNamespace:
++    return types.SimpleNamespace(
++        document=types.SimpleNamespace(
++            settings=types.SimpleNamespace(
++                env=types.SimpleNamespace(
++                    app=types.SimpleNamespace(
++                        config=types.SimpleNamespace(release=release)
++                    )
++                )
++            )
++        )
++    )
++
++
++class DocsConfTestCase(unittest.TestCase):
++    def test_is_dev_release(self) -> None:
++        conf = _load_docs_conf("3.2.0.dev")
++        self.assertTrue(conf._is_dev_release("3.2.0.dev"))
++        self.assertTrue(conf._is_dev_release("3.2.0.dev1"))
++        self.assertFalse(conf._is_dev_release("3.2.0"))
++        self.assertFalse(conf._is_dev_release("3.2.0.post1"))
++
++    def test_extensions_use_local_support_modules(self) -> None:
++        conf = _load_docs_conf("3.2.0.dev")
++        self.assertIn("flask_tabs", conf.extensions)
++        self.assertIn("flask_theme_support", conf.extensions)
++        self.assertNotIn("sphinx_tabs.tabs", conf.extensions)
++        self.assertNotIn("sphinxcontrib.log_cabinet", conf.extensions)
++        self.assertNotIn("pallets_sphinx_themes", conf.extensions)
++
++    def test_github_link_uses_main_for_dev_release(self) -> None:
++        conf = _load_docs_conf("3.2.0.dev")
++        with mock.patch.dict(sys.modules, conf._test_stub_modules, clear=False):
++            nodes, messages = conf.github_link(
++                "gh", "", "docs/conf.py", 1, _make_inliner("3.2.0.dev")
++            )
++        self.assertEqual(messages, [])
++        self.assertEqual(
++            nodes[0]["refuri"],
++            "https://github.com/pallets/flask/tree/main/docs/conf.py",
++        )
++
++    def test_github_link_uses_release_tag_for_final_release(self) -> None:
++        conf = _load_docs_conf("3.2.0")
++        with mock.patch.dict(sys.modules, conf._test_stub_modules, clear=False):
++            nodes, messages = conf.github_link(
++                "gh", "", "Config <docs/conf.py>", 1, _make_inliner("3.2.0")
++            )
++        self.assertEqual(messages, [])
++        self.assertEqual(nodes[0]["text"], "Config")
++        self.assertEqual(
++            nodes[0]["refuri"],
++            "https://github.com/pallets/flask/tree/3.2.0/docs/conf.py",
++        )
++
++    def test_flask_tabs_uses_sphinx_docutils_imports(self) -> None:
++        tabs = _load_flask_tabs()
++        self.assertTrue(issubclass(tabs.TabsDirective, _StubSphinxDirective))
++        self.assertTrue(issubclass(tabs.TabDirective, _StubSphinxDirective))
++        self.assertTrue(issubclass(tabs.GroupTabDirective, _StubSphinxDirective))
++
++    def test_flask_tab_directive_wraps_title_and_body(self) -> None:
++        tabs = _load_flask_tabs()
++        directive = tabs.TabDirective.__new__(tabs.TabDirective)
++        directive.arguments = ["Install Flask"]
++        directive.content = ["pip install flask"]
++        directive.content_offset = 0
++
++        def nested_parse(content, offset, container) -> None:
++            container.children.append({"content": list(content), "offset": offset})
++
++        directive.state = types.SimpleNamespace(nested_parse=nested_parse)
++        result = directive.run()
++
++        self.assertEqual(len(result), 1)
++        container = result[0]
++        self.assertEqual(container["classes"], ["flask-tab"])
++        self.assertEqual(container.children[0]["classes"], ["flask-tab-title"])
++        self.assertEqual(container.children[0].children[0]["text"], "Install Flask")
++        self.assertEqual(
++            container.children[1],
++            {"content": ["pip install flask"], "offset": 0},
++        )
++
++    def test_docs_extensions_continue_to_use_sphinx_apis_without_external_metadata(self) -> None:
++        pyproject = tomllib.loads(PYPROJECT_PATH.read_text())
++        docs_group = pyproject["dependency-groups"]["docs"]
++        self.assertEqual(docs_group, [])
++
++        conf = _load_docs_conf("3.2.0.dev")
++        self.assertIn("sphinx.ext.autodoc", conf.extensions)
++        self.assertIn("sphinx.ext.extlinks", conf.extensions)
++        self.assertIn("sphinx.ext.intersphinx", conf.extensions)
++
++        tabs = _load_flask_tabs()
++        self.assertIs(tabs.SphinxDirective, _StubSphinxDirective)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_docutils_dependency.py
+@@ -0,0 +1,74 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class DocutilsDependencyTestCase(unittest.TestCase):
++    def test_docutils_is_vendored_locally_instead_of_locked_externally(self) -> None:
++        uv_lock = ROOT.joinpath("uv.lock").read_text()
++        self.assertNotIn('name = "docutils"', uv_lock)
++        self.assertNotIn('{ name = "docutils" }', uv_lock)
++
++        package_init = ROOT.joinpath("src", "docutils", "__init__.py")
++        package_nodes = ROOT.joinpath("src", "docutils", "nodes.py")
++        package_core = ROOT.joinpath("src", "docutils", "core.py")
++        package_rst = ROOT.joinpath("src", "docutils", "parsers", "rst", "__init__.py")
++        dist_info = ROOT.joinpath("src", "docutils-0.22.4.dist-info", "METADATA")
++        license_file = ROOT.joinpath("src", "docutils-0.22.4.dist-info", "licenses", "COPYING.rst")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_nodes.exists())
++        self.assertTrue(package_core.exists())
++        self.assertTrue(package_rst.exists())
++        self.assertTrue(dist_info.exists())
++        self.assertTrue(license_file.exists())
++
++    def test_sphinx_and_local_extensions_resolve_local_docutils(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "docutils",
++            "docutils.nodes",
++            "docutils.core",
++            "docutils.parsers",
++            "docutils.parsers.rst",
++        ]:
++            sys.modules.pop(name, None)
++
++        docutils = importlib.import_module("docutils")
++        docutils_nodes = importlib.import_module("docutils.nodes")
++        docutils_core = importlib.import_module("docutils.core")
++        self.assertEqual(
++            pathlib.Path(docutils.__file__),
++            ROOT / "src" / "docutils" / "__init__.py",
++        )
++        self.assertEqual(
++            pathlib.Path(docutils_nodes.__file__),
++            ROOT / "src" / "docutils" / "nodes.py",
++        )
++        self.assertEqual(
++            pathlib.Path(docutils_core.__file__),
++            ROOT / "src" / "docutils" / "core.py",
++        )
++
++        sphinx_application = ROOT.joinpath("src", "sphinx", "application.py").read_text()
++        self.assertIn("from docutils.parsers.rst import Directive, roles", sphinx_application)
++
++        sphinx_docutils = ROOT.joinpath("src", "sphinx", "util", "docutils.py").read_text()
++        self.assertIn("import docutils", sphinx_docutils)
++        self.assertIn("from docutils import nodes", sphinx_docutils)
++        self.assertIn("from docutils.parsers.rst import Directive, directives, roles", sphinx_docutils)
++
++        tabs_extension = ROOT.joinpath("docs", "_ext", "flask_tabs.py").read_text()
++        self.assertIn("from sphinx.util.docutils import nodes", tabs_extension)
++        self.assertIn("from sphinx.util.docutils import SphinxDirective", tabs_extension)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_example_celery_requirements.py
+@@ -0,0 +1,99 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import time
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++EXAMPLE_SRC = ROOT / "examples" / "celery" / "src"
++
++
++class LocalBackgroundTaskExampleTestCase(unittest.TestCase):
++    def _load_app(self):
++        sys.path.insert(0, str(EXAMPLE_SRC))
++        self.addCleanup(sys.path.remove, str(EXAMPLE_SRC))
++        sys.modules.pop("task_app", None)
++        sys.modules.pop("task_app.task_queue", None)
++        sys.modules.pop("task_app.tasks", None)
++        sys.modules.pop("task_app.views", None)
++        importlib.invalidate_caches()
++        module = importlib.import_module("task_app")
++        app = module.create_app()
++        self.addCleanup(app.extensions["task_queue"].shutdown)
++        return app
++
++    def _wait_for_ready(self, client, result_id: str) -> dict[str, object]:
++        for _ in range(200):
++            data = client.get(f"/tasks/result/{result_id}").get_json()
++
++            if data["ready"]:
++                return data
++
++            time.sleep(0.01)
++
++        self.fail(f"task {result_id} did not finish in time")
++
++    def test_worker_stack_dependencies_removed_from_example(self) -> None:
++        pyproject = ROOT.joinpath("examples", "celery", "pyproject.toml").read_text()
++        requirements = ROOT.joinpath("examples", "celery", "requirements.txt").read_text()
++        readme = ROOT.joinpath("examples", "celery", "README.md").read_text()
++        app_init = ROOT.joinpath("examples", "celery", "src", "task_app", "__init__.py").read_text()
++        tasks = ROOT.joinpath("examples", "celery", "src", "task_app", "tasks.py").read_text()
++        views = ROOT.joinpath("examples", "celery", "src", "task_app", "views.py").read_text()
++        queue_impl = ROOT.joinpath("examples", "celery", "src", "task_app", "task_queue.py").read_text()
++
++        self.assertIn('dependencies = ["flask"]', pyproject)
++        self.assertNotIn("celery[redis]==", requirements)
++        self.assertNotIn("redis==", requirements)
++        self.assertNotIn("kombu==", requirements)
++        self.assertNotIn("amqp==", requirements)
++        self.assertNotIn("vine==", requirements)
++        self.assertNotIn("billiard==", requirements)
++        self.assertNotIn("async-timeout==", requirements)
++        self.assertNotIn("click-didyoumean==", requirements)
++        self.assertNotIn("click-plugins==", requirements)
++        self.assertNotIn("click-repl==", requirements)
++        self.assertNotIn("prompt-toolkit==", requirements)
++        self.assertNotIn("pytz==", requirements)
++        self.assertNotIn("six==", requirements)
++        self.assertNotIn("wcwidth==", requirements)
++        self.assertNotIn("$ celery -A make_celery worker --loglevel INFO", readme)
++        self.assertIn("background work from Flask using a small in-process", readme)
++        self.assertNotIn("from celery", app_init)
++        self.assertNotIn("from celery", tasks)
++        self.assertNotIn("from celery", views)
++        self.assertIn("LocalTaskQueue", app_init)
++        self.assertIn("ThreadPoolExecutor", queue_impl)
++
++    def test_local_task_queue_example_processes_background_jobs(self) -> None:
++        app = self._load_app()
++        app.config.update(
++            TESTING=True,
++            BACKGROUND_TASK_BLOCK_SECONDS=0.02,
++            BACKGROUND_TASK_PROCESS_DELAY_SECONDS=0.01,
++        )
++        client = app.test_client()
++
++        add_result_id = client.post("/tasks/add", data={"a": 4, "b": 2}).get_json()["result_id"]
++        add_data = self._wait_for_ready(client, add_result_id)
++        self.assertTrue(add_data["successful"])
++        self.assertEqual(add_data["value"], 6)
++
++        process_result_id = client.post("/tasks/process", data={"total": 2}).get_json()["result_id"]
++        first_poll = client.get(f"/tasks/result/{process_result_id}").get_json()
++        self.assertIn("current", first_poll["value"])
++        done_data = self._wait_for_ready(client, process_result_id)
++        self.assertTrue(done_data["successful"])
++        self.assertEqual(done_data["value"], {"current": 2, "total": 2})
++
++        block_result_id = client.post("/tasks/block").get_json()["result_id"]
++        block_data = self._wait_for_ready(client, block_result_id)
++        self.assertTrue(block_data["successful"])
++        self.assertIsNone(block_data["value"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_itsdangerous_dependency.py
+@@ -0,0 +1,70 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class ItsdangerousDependencyTestCase(unittest.TestCase):
++    def test_itsdangerous_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertNotIn("itsdangerous>=2.2.0", pyproject["project"]["dependencies"])
++
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("itsdangerous==2.2.0", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/itsdangerous/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "itsdangerous", "__init__.py")
++        package_timed = ROOT.joinpath("src", "itsdangerous", "timed.py")
++        package_url_safe = ROOT.joinpath("src", "itsdangerous", "url_safe.py")
++        package_license = ROOT.joinpath("src", "itsdangerous", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_timed.exists())
++        self.assertTrue(package_url_safe.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_resolves_local_itsdangerous_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in ["itsdangerous", "itsdangerous.timed", "itsdangerous.url_safe"]:
++            sys.modules.pop(name, None)
++
++        itsdangerous = importlib.import_module("itsdangerous")
++        self.assertEqual(
++            pathlib.Path(itsdangerous.__file__),
++            ROOT / "src" / "itsdangerous" / "__init__.py",
++        )
++
++        sessions_source = ROOT.joinpath("src", "flask", "sessions.py").read_text()
++        self.assertIn("from itsdangerous import BadSignature", sessions_source)
++        self.assertIn(
++            "from itsdangerous import URLSafeTimedSerializer", sessions_source
++        )
++        self.assertIn(
++            "class SecureCookieSessionInterface(SessionInterface):", sessions_source
++        )
++        self.assertIn("through the :mod:`itsdangerous` module.", sessions_source)
++        self.assertIn("return URLSafeTimedSerializer(", sessions_source)
++        self.assertIn("except BadSignature:", sessions_source)
++
++        json_tag_source = ROOT.joinpath("src", "flask", "json", "tag.py").read_text()
++        self.assertIn(":class:`itsdangerous.Serializer`.", json_tag_source)
++
++        docs_conf = ROOT.joinpath("docs", "conf.py").read_text()
++        self.assertIn(
++            '"itsdangerous": ("https://itsdangerous.palletsprojects.com/", None)',
++            docs_conf,
++        )
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_jinja2_dependency.py
+@@ -0,0 +1,75 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class Jinja2DependencyTestCase(unittest.TestCase):
++    def test_jinja2_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertNotIn("jinja2>=3.1.2", pyproject["project"]["dependencies"])
++
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("jinja2==3.1.2", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/jinja/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "jinja2", "__init__.py")
++        package_environment = ROOT.joinpath("src", "jinja2", "environment.py")
++        package_loaders = ROOT.joinpath("src", "jinja2", "loaders.py")
++        package_license = ROOT.joinpath("src", "jinja2", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_environment.exists())
++        self.assertTrue(package_loaders.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_and_tests_resolve_local_jinja2_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "jinja2",
++            "jinja2.environment",
++            "jinja2.loaders",
++        ]:
++            sys.modules.pop(name, None)
++
++        jinja2 = importlib.import_module("jinja2")
++        self.assertEqual(
++            pathlib.Path(jinja2.__file__),
++            ROOT / "src" / "jinja2" / "__init__.py",
++        )
++
++        templating_source = ROOT.joinpath("src", "flask", "templating.py").read_text()
++        self.assertIn("from jinja2 import BaseLoader", templating_source)
++        self.assertIn("from jinja2 import Environment as BaseEnvironment", templating_source)
++        self.assertIn("from jinja2 import Template", templating_source)
++        self.assertIn("from jinja2 import TemplateNotFound", templating_source)
++        self.assertIn("class Environment(BaseEnvironment):", templating_source)
++        self.assertIn("class DispatchingJinjaLoader(BaseLoader):", templating_source)
++
++        scaffold_source = ROOT.joinpath("src", "flask", "sansio", "scaffold.py").read_text()
++        self.assertIn("from jinja2 import BaseLoader", scaffold_source)
++        self.assertIn("from jinja2 import FileSystemLoader", scaffold_source)
++
++        debughelpers_source = ROOT.joinpath("src", "flask", "debughelpers.py").read_text()
++        self.assertIn("from jinja2.loaders import BaseLoader", debughelpers_source)
++
++        templating_tests = ROOT.joinpath("tests", "test_templating.py").read_text()
++        self.assertIn("from jinja2 import TemplateNotFound", templating_tests)
++        self.assertIn("from jinja2 import DictLoader", templating_tests)
++
++        blueprint_tests = ROOT.joinpath("tests", "test_blueprints.py").read_text()
++        self.assertIn("from jinja2 import TemplateNotFound", blueprint_tests)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_markupsafe_dependency.py
+@@ -0,0 +1,70 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class MarkupSafeDependencyTestCase(unittest.TestCase):
++    def test_markupsafe_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertNotIn("markupsafe>=2.1.1", pyproject["project"]["dependencies"])
++
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("markupsafe==2.1.1", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/markupsafe/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "markupsafe", "__init__.py")
++        package_native = ROOT.joinpath("src", "markupsafe", "_native.py")
++        package_license = ROOT.joinpath("src", "markupsafe", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_native.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_and_templates_resolve_local_markupsafe(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in ["markupsafe"]:
++            sys.modules.pop(name, None)
++
++        markupsafe = importlib.import_module("markupsafe")
++        self.assertEqual(
++            pathlib.Path(markupsafe.__file__),
++            ROOT / "src" / "markupsafe" / "__init__.py",
++        )
++
++        json_tag_source = ROOT.joinpath("src", "flask", "json", "tag.py").read_text()
++        self.assertIn("from markupsafe import Markup", json_tag_source)
++        self.assertIn(
++            'Serialize anything matching the :class:`~markupsafe.Markup` API',
++            json_tag_source,
++        )
++        self.assertIn("return Markup(value)", json_tag_source)
++
++        json_provider_source = ROOT.joinpath(
++            "src", "flask", "json", "provider.py"
++        ).read_text()
++        self.assertIn(":class:`~markupsafe.Markup`", json_provider_source)
++        self.assertIn('if hasattr(o, "__html__"):', json_provider_source)
++
++        json_tag_tests = ROOT.joinpath("tests", "test_json_tag.py").read_text()
++        self.assertIn("from markupsafe import Markup", json_tag_tests)
++
++        templating_tests = ROOT.joinpath("tests", "test_templating.py").read_text()
++        self.assertIn("from markupsafe import Markup", templating_tests)
++
++        basic_tests = ROOT.joinpath("tests", "test_basic.py").read_text()
++        self.assertIn("from markupsafe import Markup", basic_tests)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_packaging_dependency.py
+@@ -0,0 +1,73 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class PackagingDependencyTestCase(unittest.TestCase):
++    def test_packaging_is_vendored_locally_instead_of_locked_externally(self) -> None:
++        uv_lock = ROOT.joinpath("uv.lock").read_text()
++        self.assertNotIn('name = "packaging"', uv_lock)
++        self.assertNotIn('{ name = "packaging" }', uv_lock)
++
++        package_init = ROOT.joinpath("src", "packaging", "__init__.py")
++        package_version = ROOT.joinpath("src", "packaging", "version.py")
++        package_requirements = ROOT.joinpath("src", "packaging", "requirements.py")
++        dist_info = ROOT.joinpath("src", "packaging-26.2.dist-info", "METADATA")
++        license_file = ROOT.joinpath("src", "packaging-26.2.dist-info", "licenses", "LICENSE")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_version.exists())
++        self.assertTrue(package_requirements.exists())
++        self.assertTrue(dist_info.exists())
++        self.assertTrue(license_file.exists())
++
++    def test_pytest_and_sphinx_users_resolve_local_packaging(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "packaging",
++            "packaging.version",
++            "packaging.requirements",
++            "packaging.specifiers",
++        ]:
++            sys.modules.pop(name, None)
++
++        packaging = importlib.import_module("packaging")
++        packaging_version = importlib.import_module("packaging.version")
++        packaging_requirements = importlib.import_module("packaging.requirements")
++        self.assertEqual(
++            pathlib.Path(packaging.__file__),
++            ROOT / "src" / "packaging" / "__init__.py",
++        )
++        self.assertEqual(
++            pathlib.Path(packaging_version.__file__),
++            ROOT / "src" / "packaging" / "version.py",
++        )
++        self.assertEqual(
++            pathlib.Path(packaging_requirements.__file__),
++            ROOT / "src" / "packaging" / "requirements.py",
++        )
++
++        pytest_config = ROOT.joinpath("src", "_pytest", "config", "__init__.py").read_text()
++        self.assertIn("from packaging.version import Version", pytest_config)
++        self.assertIn("from packaging.requirements import Requirement", pytest_config)
++
++        pytest_outcomes = ROOT.joinpath("src", "_pytest", "outcomes.py").read_text()
++        self.assertIn("from packaging.version import Version", pytest_outcomes)
++
++        sphinx_doctest = ROOT.joinpath("src", "sphinx", "ext", "doctest.py").read_text()
++        self.assertIn("from packaging.specifiers import InvalidSpecifier, SpecifierSet", sphinx_doctest)
++        self.assertIn("from packaging.version import Version", sphinx_doctest)
++
++        sphinx_extension = ROOT.joinpath("src", "sphinx", "extension.py").read_text()
++        self.assertIn("from packaging.version import InvalidVersion, Version", sphinx_extension)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_pytest_dependency.py
+@@ -0,0 +1,58 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++import pytest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class PytestDependencyTestCase(unittest.TestCase):
++    def test_pytest_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertEqual(pyproject["dependency-groups"]["tests"], [])
++        self.assertIn("pytest", pyproject["tool"])
++        self.assertIn("ini_options", pyproject["tool"]["pytest"])
++
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
++        self.assertIn("uv run --no-sync python -m pytest -v --tb=short", workflow)
++        self.assertNotIn("uv run --no-sync pytest -v --tb=short", workflow)
++
++        self.assertTrue(ROOT.joinpath("src", "pytest", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "_pytest", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "pluggy", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "iniconfig", "__init__.py").exists())
++        self.assertTrue(ROOT.joinpath("src", "pytest-9.0.3.dist-info", "METADATA").exists())
++
++    def test_pytest_is_vendored_for_example_tests_too(self) -> None:
++        example_root = ROOT / "examples" / "javascript"
++        pyproject = tomllib.loads(example_root.joinpath("pyproject.toml").read_text())
++        self.assertEqual(pyproject["project"]["optional-dependencies"]["test"], [])
++        self.assertIn("pytest", pyproject["tool"])
++        self.assertIn("ini_options", pyproject["tool"]["pytest"])
++
++        readme = example_root.joinpath("README.rst").read_text()
++        self.assertIn("PYTHONPATH=../../src coverage run -m pytest", readme)
++        self.assertNotIn("pip install -e '.[test]'", readme)
++
++        conftest = example_root.joinpath("tests", "conftest.py").read_text()
++        self.assertIn("import pytest", conftest)
++
++        test_file = example_root.joinpath("tests", "test_js_example.py").read_text()
++        self.assertIn("import pytest", test_file)
++        self.assertIn("@pytest.mark.parametrize", test_file)
++
++    def test_local_pytest_package_resolves_from_src(self) -> None:
++        self.assertEqual(
++            pathlib.Path(pytest.__file__),
++            ROOT / "src" / "pytest" / "__init__.py",
++        )
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_redis_dependency.py
+@@ -0,0 +1,34 @@
++from __future__ import annotations
++
++import pathlib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++class RedisDependencyTestCase(unittest.TestCase):
++    def test_redis_usage_removed_from_example_and_docs(self) -> None:
++        celery_example_pyproject = ROOT.joinpath(
++            "examples", "celery", "pyproject.toml"
++        ).read_text()
++        celery_example_requirements = ROOT.joinpath(
++            "examples", "celery", "requirements.txt"
++        ).read_text()
++        celery_example_readme = ROOT.joinpath("examples", "celery", "README.md").read_text()
++        celery_example_app = ROOT.joinpath(
++            "examples", "celery", "src", "task_app", "__init__.py"
++        ).read_text()
++        celery_docs = ROOT.joinpath("docs", "patterns", "celery.rst").read_text()
++
++        self.assertIn('dependencies = ["flask"]', celery_example_pyproject)
++        self.assertNotIn("celery[redis]==", celery_example_requirements)
++        self.assertNotIn("redis==", celery_example_requirements)
++        self.assertNotIn("redis://localhost", celery_example_app)
++        self.assertNotIn("redis://localhost", celery_docs)
++        self.assertNotIn("pip install celery", celery_docs)
++        self.assertNotIn("worker --loglevel INFO", celery_example_readme)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- a/tests/test_signals.py
++++ b/tests/test_signals.py
+@@ -1,3 +1,5 @@
++import asyncio
++
+ import flask
+ 
+ 
+@@ -179,3 +181,39 @@
+         assert isinstance(recorded[0], ZeroDivisionError)
+     finally:
+         flask.appcontext_tearing_down.disconnect(record_teardown, app)
++
++
++def test_custom_namespace_signal_connect_via(app):
++    namespace = flask.signals.Namespace()
++    signal = namespace.signal("saved")
++    recorded = []
++
++    @signal.connect_via(app)
++    def record(sender, value):
++        recorded.append((sender, value))
++
++    signal.send(app, value=42)
++
++    assert signal.name == "saved"
++    assert recorded == [(app, 42)]
++
++
++def test_async_signal_subscriber_in_async_view(app):
++    recorded = []
++
++    @app.route("/")
++    async def index():
++        return flask.render_template_string("{{ whiskey }}", whiskey=42)
++
++    async def record(sender, template, context):
++        await asyncio.sleep(0)
++        context["whiskey"] = 43
++        recorded.append((template.name, context["whiskey"]))
++
++    flask.before_render_template.connect(record, app)
++    try:
++        rv = app.test_client().get("/")
++        assert rv.data == b"43"
++        assert recorded == [(None, 43)]
++    finally:
++        flask.before_render_template.disconnect(record, app)
+--- /dev/null
++++ b/tests/test_sphinx_dependency.py
+@@ -0,0 +1,74 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class SphinxDependencyTestCase(unittest.TestCase):
++    def test_sphinx_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertEqual(pyproject["dependency-groups"]["docs"], [])
++
++        uv_lock = ROOT.joinpath("uv.lock").read_text()
++        self.assertNotIn('name = "sphinx"', uv_lock)
++        self.assertNotIn('name = "sphinx-notfound-page"', uv_lock)
++
++        readthedocs = ROOT.joinpath(".readthedocs.yaml").read_text()
++        self.assertIn("python -m sphinx -W -b dirhtml docs", readthedocs)
++        self.assertNotIn("sphinx-build", readthedocs)
++
++        makefile = ROOT.joinpath("docs", "Makefile").read_text()
++        self.assertIn("SPHINXBUILD   ?= PYTHONPATH=../src python -m sphinx", makefile)
++        self.assertNotIn("SPHINXBUILD   ?= sphinx-build", makefile)
++
++        make_bat = ROOT.joinpath("docs", "make.bat").read_text()
++        self.assertIn("set SPHINXBUILD=python -m sphinx", make_bat)
++        self.assertNotIn("set SPHINXBUILD=sphinx-build", make_bat)
++
++        package_init = ROOT.joinpath("src", "sphinx", "__init__.py")
++        package_main = ROOT.joinpath("src", "sphinx", "__main__.py")
++        package_build = ROOT.joinpath("src", "sphinx", "cmd", "build.py")
++        package_autodoc = ROOT.joinpath("src", "sphinx", "ext", "autodoc", "__init__.py")
++        dist_info = ROOT.joinpath("src", "sphinx-8.1.3.dist-info", "METADATA")
++        license_file = ROOT.joinpath("src", "sphinx-8.1.3.dist-info", "LICENSE.rst")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_main.exists())
++        self.assertTrue(package_build.exists())
++        self.assertTrue(package_autodoc.exists())
++        self.assertTrue(dist_info.exists())
++        self.assertTrue(license_file.exists())
++
++    def test_docs_configuration_resolves_local_sphinx_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in ["sphinx", "sphinx.cmd", "sphinx.cmd.build", "sphinx.ext.autodoc"]:
++            sys.modules.pop(name, None)
++
++        sphinx = importlib.import_module("sphinx")
++        sphinx_build = importlib.import_module("sphinx.cmd.build")
++        sphinx_autodoc = importlib.import_module("sphinx.ext.autodoc")
++        self.assertEqual(pathlib.Path(sphinx.__file__), ROOT / "src" / "sphinx" / "__init__.py")
++        self.assertEqual(
++            pathlib.Path(sphinx_build.__file__),
++            ROOT / "src" / "sphinx" / "cmd" / "build.py",
++        )
++        self.assertEqual(
++            pathlib.Path(sphinx_autodoc.__file__),
++            ROOT / "src" / "sphinx" / "ext" / "autodoc" / "__init__.py",
++        )
++
++        conf_source = ROOT.joinpath("docs", "conf.py").read_text()
++        self.assertIn('"sphinx.ext.autodoc"', conf_source)
++        self.assertIn('"sphinx.ext.extlinks"', conf_source)
++        self.assertIn('"sphinx.ext.intersphinx"', conf_source)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_tooling_config.py
+@@ -0,0 +1,52 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++def _load_pyproject() -> dict[str, object]:
++    with ROOT.joinpath("pyproject.toml").open("rb") as f:
++        return tomllib.load(f)
++
++
++class ToolingConfigTestCase(unittest.TestCase):
++    def test_pyproject_does_not_require_pre_commit_tox_mypy_or_external_pytest(self) -> None:
++        pyproject = _load_pyproject()
++        dependency_groups = pyproject["dependency-groups"]
++        self.assertNotIn("pre-commit", dependency_groups)
++        self.assertNotIn("dev", dependency_groups)
++        self.assertNotIn("typing", dependency_groups)
++        self.assertEqual(dependency_groups["tests"], [])
++        self.assertEqual(pyproject["tool"]["uv"]["default-groups"], ["tests"])
++
++    def test_pyproject_does_not_define_tox_tooling(self) -> None:
++        pyproject = _load_pyproject()
++        self.assertNotIn("tox", pyproject["tool"])
++
++    def test_pre_commit_files_are_removed(self) -> None:
++        self.assertFalse(ROOT.joinpath(".pre-commit-config.yaml").exists())
++        self.assertFalse(ROOT.joinpath(".github", "workflows", "pre-commit.yaml").exists())
++
++    def test_pyproject_does_not_define_pyright_or_mypy(self) -> None:
++        pyproject = _load_pyproject()
++        self.assertNotIn("pyright", pyproject["tool"])
++        self.assertNotIn("mypy", pyproject["tool"])
++
++    def test_tests_workflow_runs_without_tox_pyright_mypy_or_external_pytest(self) -> None:
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn(" tox ", workflow)
++        self.assertNotIn("TOX_ENV", workflow)
++        self.assertNotIn("pyright", workflow)
++        self.assertNotIn("mypy", workflow)
++        self.assertNotIn("typing:", workflow)
++        self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
++        self.assertIn("uv run --no-sync python -m pytest -v --tb=short", workflow)
++        self.assertNotIn("uv run --no-sync pytest -v --tb=short", workflow)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_werkzeug_dependency.py
+@@ -0,0 +1,84 @@
++from __future__ import annotations
++
++import importlib
++import pathlib
++import sys
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++SRC = ROOT / "src"
++
++
++class WerkzeugDependencyTestCase(unittest.TestCase):
++    def test_werkzeug_is_vendored_locally_instead_of_declared(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertNotIn("werkzeug>=3.1.0", pyproject["project"]["dependencies"])
++
++        workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
++        self.assertNotIn("werkzeug==3.1.0", workflow)
++        self.assertNotIn(
++            "https://github.com/pallets/werkzeug/archive/refs/heads/main.tar.gz",
++            workflow,
++        )
++
++        package_init = ROOT.joinpath("src", "werkzeug", "__init__.py")
++        package_routing = ROOT.joinpath("src", "werkzeug", "routing", "__init__.py")
++        package_wrappers = ROOT.joinpath("src", "werkzeug", "wrappers", "__init__.py")
++        package_license = ROOT.joinpath("src", "werkzeug", "LICENSE.txt")
++        self.assertTrue(package_init.exists())
++        self.assertTrue(package_routing.exists())
++        self.assertTrue(package_wrappers.exists())
++        self.assertTrue(package_license.exists())
++
++    def test_flask_runtime_and_tests_resolve_local_werkzeug_package(self) -> None:
++        sys.path.insert(0, str(SRC))
++        self.addCleanup(sys.path.remove, str(SRC))
++        for name in [
++            "werkzeug",
++            "werkzeug.routing",
++            "werkzeug.wrappers",
++            "werkzeug.test",
++        ]:
++            sys.modules.pop(name, None)
++
++        werkzeug = importlib.import_module("werkzeug")
++        self.assertEqual(
++            pathlib.Path(werkzeug.__file__),
++            ROOT / "src" / "werkzeug" / "__init__.py",
++        )
++
++        wrappers_source = ROOT.joinpath("src", "flask", "wrappers.py").read_text()
++        self.assertIn("from werkzeug.wrappers import Request as RequestBase", wrappers_source)
++        self.assertIn("from werkzeug.wrappers import Response as ResponseBase", wrappers_source)
++        self.assertIn("class Request(RequestBase):", wrappers_source)
++        self.assertIn("class Response(ResponseBase):", wrappers_source)
++
++        helpers_source = ROOT.joinpath("src", "flask", "helpers.py").read_text()
++        self.assertIn("import werkzeug.utils", helpers_source)
++        self.assertIn("from werkzeug.exceptions import abort as _wz_abort", helpers_source)
++        self.assertIn("from werkzeug.utils import redirect as _wz_redirect", helpers_source)
++        self.assertIn("from werkzeug.wrappers import Response as BaseResponse", helpers_source)
++
++        app_source = ROOT.joinpath("src", "flask", "app.py").read_text()
++        self.assertIn("from werkzeug.datastructures import Headers", app_source)
++        self.assertIn("from werkzeug.routing import BuildError", app_source)
++        self.assertIn("from werkzeug.wrappers import Response as BaseResponse", app_source)
++
++        testing_source = ROOT.joinpath("src", "flask", "testing.py").read_text()
++        self.assertIn("import werkzeug.test", testing_source)
++        self.assertIn("from werkzeug.test import Client", testing_source)
++        self.assertIn("from werkzeug.wrappers import Request as BaseRequest", testing_source)
++
++        basic_tests = ROOT.joinpath("tests", "test_basic.py").read_text()
++        self.assertIn("import werkzeug.serving", basic_tests)
++        self.assertIn("from werkzeug.exceptions import BadRequest", basic_tests)
++        self.assertIn("from werkzeug.routing import BuildError", basic_tests)
++
++        helpers_tests = ROOT.joinpath("tests", "test_helpers.py").read_text()
++        self.assertIn("import werkzeug.exceptions", helpers_tests)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/type_check/typing_contextvars.py
+@@ -0,0 +1,9 @@
++from __future__ import annotations
++
++from contextvars import ContextVar
++from contextvars import Token
++
++request_id: ContextVar[str] = ContextVar("request_id", default="")
++token: Token[str] = request_id.set("abc123")
++current: str = request_id.get()
++request_id.reset(token)
+--- /dev/null
++++ b/tests/type_check/typing_dataclasses.py
+@@ -0,0 +1,16 @@
++from __future__ import annotations
++
++from dataclasses import dataclass
++from dataclasses import field
++
++
++@dataclass(slots=True)
++class Page:
++    title: str
++    tags: list[str] = field(default_factory=list)
++
++
++page = Page("index")
++page.tags.append("docs")
++name: str = page.title
++labels: list[str] = page.tags

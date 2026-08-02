@@ -1,0 +1,2 @@
+rm -rf flask/src/jinja2 && cp -R /tmp/flask_deps_nomarkupsafe/jinja2 flask/src/ && find flask/src/jinja2 -name '__pycache__' -type d -prune -exec rm -rf {} +
+cd flask && PYTHONPATH=src:/tmp/flask_deps_nomarkupsafe python3 -m pytest tests/test_jinja2_local.py tests/test_templating.py tests/test_signals.py::test_template_rendered tests/test_blueprints.py -q

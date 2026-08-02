@@ -1,0 +1,16 @@
+--- ../logs/run_001/step_025_prompt_toolkit/originals/test_example_celery_requirements.py.orig	2026-05-10 04:07:28
++++ tests/test_example_celery_requirements.py	2026-05-10 04:07:49
+@@ -8,11 +8,12 @@
+ 
+ 
+ class CeleryExampleRequirementsTestCase(unittest.TestCase):
+-    def test_click_helper_dependencies_not_pinned_directly(self) -> None:
++    def test_celery_transitive_cli_dependencies_not_pinned_directly(self) -> None:
+         requirements = ROOT.joinpath("examples", "celery", "requirements.txt").read_text()
+         self.assertNotIn("click-didyoumean==", requirements)
+         self.assertNotIn("click-plugins==", requirements)
+         self.assertNotIn("click-repl==", requirements)
++        self.assertNotIn("prompt-toolkit==", requirements)
+         self.assertIn("celery[redis]==5.2.7", requirements)
+ 
+ 

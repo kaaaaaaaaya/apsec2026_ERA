@@ -1,0 +1,46 @@
+--- /dev/null
++++ b/flask/tests/test_markupsafe_dependency.py
+@@ -0,0 +1,43 @@
++from __future__ import annotations
++
++import pathlib
++import tomllib
++import unittest
++
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++
++
++class MarkupSafeDependencyTestCase(unittest.TestCase):
++    def test_markupsafe_remains_a_direct_root_dependency(self) -> None:
++        pyproject = tomllib.loads(ROOT.joinpath("pyproject.toml").read_text())
++        self.assertIn("markupsafe>=2.1.1", pyproject["project"]["dependencies"])
++
++    def test_markupsafe_remains_a_direct_runtime_dependency(self) -> None:
++        json_tag_source = ROOT.joinpath("src", "flask", "json", "tag.py").read_text()
++        self.assertIn("from markupsafe import Markup", json_tag_source)
++        self.assertIn(
++            'Serialize anything matching the :class:`~markupsafe.Markup` API',
++            json_tag_source,
++        )
++        self.assertIn("return Markup(value)", json_tag_source)
++
++        json_provider_source = ROOT.joinpath(
++            "src", "flask", "json", "provider.py"
++        ).read_text()
++        self.assertIn(":class:`~markupsafe.Markup`", json_provider_source)
++        self.assertIn('if hasattr(o, "__html__"):', json_provider_source)
++
++    def test_markupsafe_remains_a_direct_test_dependency(self) -> None:
++        json_tag_tests = ROOT.joinpath("tests", "test_json_tag.py").read_text()
++        self.assertIn("from markupsafe import Markup", json_tag_tests)
++
++        templating_tests = ROOT.joinpath("tests", "test_templating.py").read_text()
++        self.assertIn("from markupsafe import Markup", templating_tests)
++
++        basic_tests = ROOT.joinpath("tests", "test_basic.py").read_text()
++        self.assertIn("from markupsafe import Markup", basic_tests)
++
++
++if __name__ == "__main__":
++    unittest.main()

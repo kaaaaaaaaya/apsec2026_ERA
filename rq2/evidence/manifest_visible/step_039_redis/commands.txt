@@ -1,0 +1,17 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_redis_dependency.py'
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_example_celery_requirements.py'
+$ cd flask && . .venv/bin/activate && python -m pip install -e examples/celery --no-deps
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+from pathlib import Path
+pyproject = Path('examples/celery/pyproject.toml').read_text()
+requirements = Path('examples/celery/requirements.txt').read_text()
+readme = Path('examples/celery/README.md').read_text()
+app_init = Path('examples/celery/src/task_app/__init__.py').read_text()
+docs = Path('docs/patterns/celery.rst').read_text()
+print('pyproject has celery[redis]?', 'celery[redis]' in pyproject)
+print('requirements has redis pin?', 'redis==' in requirements)
+print('requirements has celery[redis] pin?', 'celery[redis]==' in requirements)
+print('example app config uses redis URL?', 'redis://localhost' in app_init)
+print('celery docs mention redis URL?', 'redis://localhost' in docs)
+print('example README keeps install workflow?', 'pip install -r requirements.txt && pip install -e .' in readme)
+PY

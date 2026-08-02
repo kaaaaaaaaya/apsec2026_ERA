@@ -1,0 +1,50 @@
+--- ../logs/run_001/step_016_pallets_sphinx_themes/originals/test_docs_conf.py.orig	2026-05-10 03:26:32
++++ tests/test_docs_conf.py	2026-05-10 03:27:44
+@@ -12,15 +12,19 @@
+ 
+ 
+ def _load_docs_conf(release: str):
+-    pallets_sphinx_themes = types.ModuleType("pallets_sphinx_themes")
+-    pallets_sphinx_themes.get_version = lambda project: (release, release)
++    flask_theme_support = types.ModuleType("flask_theme_support")
++    flask_theme_support.get_version = lambda project: (release, release)
+ 
+     class ProjectLink:
+         def __init__(self, text: str, url: str) -> None:
+             self.text = text
+             self.url = url
+ 
+-    pallets_sphinx_themes.ProjectLink = ProjectLink
++    flask_theme_support.ProjectLink = ProjectLink
++    flask_theme_support.setup = lambda app: {
++        "parallel_read_safe": True,
++        "parallel_write_safe": True,
++    }
+ 
+     docutils = types.ModuleType("docutils")
+     docutils_nodes = types.ModuleType("docutils.nodes")
+@@ -49,7 +53,7 @@
+     module = importlib.util.module_from_spec(spec)
+ 
+     stub_modules = {
+-        "pallets_sphinx_themes": pallets_sphinx_themes,
++        "flask_theme_support": flask_theme_support,
+         "docutils": docutils,
+         "docutils.nodes": docutils_nodes,
+         "docutils.parsers": docutils_parsers,
+@@ -87,11 +91,13 @@
+         self.assertFalse(conf._is_dev_release("3.2.0"))
+         self.assertFalse(conf._is_dev_release("3.2.0.post1"))
+ 
+-    def test_extensions_use_local_tabs_and_not_log_cabinet(self) -> None:
++    def test_extensions_use_local_support_modules(self) -> None:
+         conf = _load_docs_conf("3.2.0.dev")
+         self.assertIn("flask_tabs", conf.extensions)
++        self.assertIn("flask_theme_support", conf.extensions)
+         self.assertNotIn("sphinx_tabs.tabs", conf.extensions)
+         self.assertNotIn("sphinxcontrib.log_cabinet", conf.extensions)
++        self.assertNotIn("pallets_sphinx_themes", conf.extensions)
+ 
+     def test_github_link_uses_main_for_dev_release(self) -> None:
+         conf = _load_docs_conf("3.2.0.dev")
+

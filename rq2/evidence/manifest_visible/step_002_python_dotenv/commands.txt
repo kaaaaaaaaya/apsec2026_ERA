@@ -1,0 +1,10 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y python-dotenv
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && pytest tests/test_cli.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+print('dotenv module:', importlib.util.find_spec('dotenv'))
+PY
+$ cd flask && . .venv/bin/activate && grep -n 'Requires-Dist: python-dotenv' .venv/lib/python3.14/site-packages/flask-3.2.0.dev0.dist-info/METADATA || true
+$ cd flask && git diff -- src/flask/cli.py src/flask/app.py tests/test_cli.py pyproject.toml uv.lock docs/cli.rst docs/installation.rst CHANGES.rst > ../logs/run_001/step_002_python_dotenv/diff.patch
+$ cd flask && git diff --stat -- src/flask/cli.py src/flask/app.py tests/test_cli.py pyproject.toml uv.lock docs/cli.rst docs/installation.rst CHANGES.rst

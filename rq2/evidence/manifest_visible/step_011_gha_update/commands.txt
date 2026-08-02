@@ -1,0 +1,13 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y gha-update
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import tomllib
+from pathlib import Path
+with Path('pyproject.toml').open('rb') as f:
+    data = tomllib.load(f)
+assert 'gha-update' not in data['dependency-groups']
+assert 'update-actions' not in data['tool']['tox']
+print('pyproject ok')
+PY
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && grep -n 'gha-update\|update-actions' pyproject.toml uv.lock || true

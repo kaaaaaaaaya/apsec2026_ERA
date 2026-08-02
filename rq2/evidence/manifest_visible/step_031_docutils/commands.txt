@@ -1,0 +1,10 @@
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_docs_conf.py'
+$ cd flask && . .venv/bin/activate && sphinx-build -E -W -b dirhtml docs docs/_build/dirhtml
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+from pathlib import Path
+for path in [Path('docs/conf.py'), Path('docs/_ext/flask_tabs.py')]:
+    text = path.read_text()
+    print(path)
+    print('has direct docutils import?', 'docutils' in text and 'sphinx.util.docutils' not in text)
+    print('has sphinx.util.docutils import?', 'sphinx.util.docutils' in text)
+PY

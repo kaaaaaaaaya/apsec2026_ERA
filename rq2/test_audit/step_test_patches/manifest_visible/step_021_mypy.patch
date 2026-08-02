@@ -1,0 +1,43 @@
+--- ../logs/run_001/step_021_mypy/originals/test_tooling_config.py.orig	2026-05-10 03:52:21
++++ tests/test_tooling_config.py	2026-05-10 03:52:54
+@@ -14,12 +14,13 @@
+ 
+ 
+ class ToolingConfigTestCase(unittest.TestCase):
+-    def test_pyproject_does_not_require_pre_commit_or_tox(self) -> None:
++    def test_pyproject_does_not_require_pre_commit_tox_or_mypy(self) -> None:
+         pyproject = _load_pyproject()
+         dependency_groups = pyproject["dependency-groups"]
+         self.assertNotIn("pre-commit", dependency_groups)
+         self.assertNotIn("dev", dependency_groups)
+-        self.assertEqual(pyproject["tool"]["uv"]["default-groups"], ["tests", "typing"])
++        self.assertNotIn("typing", dependency_groups)
++        self.assertEqual(pyproject["tool"]["uv"]["default-groups"], ["tests"])
+ 
+     def test_pyproject_does_not_define_tox_tooling(self) -> None:
+         pyproject = _load_pyproject()
+@@ -29,19 +30,20 @@
+         self.assertFalse(ROOT.joinpath(".pre-commit-config.yaml").exists())
+         self.assertFalse(ROOT.joinpath(".github", "workflows", "pre-commit.yaml").exists())
+ 
+-    def test_pyproject_does_not_define_pyright(self) -> None:
++    def test_pyproject_does_not_define_pyright_or_mypy(self) -> None:
+         pyproject = _load_pyproject()
+-        self.assertNotIn("pyright", pyproject["dependency-groups"]["typing"])
+         self.assertNotIn("pyright", pyproject["tool"])
++        self.assertNotIn("mypy", pyproject["tool"])
+ 
+-    def test_tests_workflow_runs_without_tox_or_pyright(self) -> None:
++    def test_tests_workflow_runs_without_tox_pyright_or_mypy(self) -> None:
+         workflow = ROOT.joinpath(".github", "workflows", "tests.yaml").read_text()
+         self.assertNotIn(" tox ", workflow)
+         self.assertNotIn("TOX_ENV", workflow)
+         self.assertNotIn("pyright", workflow)
++        self.assertNotIn("mypy", workflow)
++        self.assertNotIn("typing:", workflow)
+         self.assertIn("uv sync --locked --no-default-groups --group tests", workflow)
+         self.assertIn("uv run --no-sync pytest -v --tb=short", workflow)
+-        self.assertIn("uv run --no-sync mypy", workflow)
+ 
+ 
+ if __name__ == "__main__":

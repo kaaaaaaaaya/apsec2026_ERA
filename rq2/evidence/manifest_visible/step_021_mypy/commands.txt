@@ -1,0 +1,18 @@
+$ cd flask && . .venv/bin/activate && python -m pip uninstall -y mypy
+$ cd flask && . .venv/bin/activate && python -m pip install -e . --no-deps
+$ cd flask && . .venv/bin/activate && python -m unittest discover -s tests -p 'test_tooling_config.py'
+$ cd flask && . .venv/bin/activate && pytest tests/test_build_backend.py -q
+$ cd flask && . .venv/bin/activate && python - <<'PY'
+import importlib.util
+import pathlib, tomllib
+with pathlib.Path('pyproject.toml').open('rb') as f:
+    data = tomllib.load(f)
+print('dependency groups', sorted(data['dependency-groups']))
+print('default groups', data['tool']['uv']['default-groups'])
+print('tool keys', sorted(data['tool']))
+workflow = pathlib.Path('.github/workflows/tests.yaml').read_text()
+print('workflow has mypy?', 'mypy' in workflow)
+print('workflow has typing job?', 'typing:' in workflow)
+print('mypy module', importlib.util.find_spec('mypy'))
+PY
+$ cd flask && grep -n 'mypy|tool\.mypy|typing:' pyproject.toml uv.lock .github/workflows/tests.yaml || true
